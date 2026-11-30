@@ -1,0 +1,59 @@
+# Week 3 parameter configuration for the BSM chooser option model.
+#
+# Every Week 3 script, notebook and test reads this file, so the contract terms and
+# input sets are defined in one place. Rates, yields and volatilities are decimals
+# (0.0015 = 0.15%). Times are in years.
+
+[contract]
+# Contract terms from Huang, Wang & Wan (2021), Table 2. These are not market data.
+strike = 150.0          # K, the CME strike the paper used on 23 Aug 2021
+choice_date = 0.5       # T1: the holder picks call or put here
+expiry = 1.0            # T2: common expiry of the call and the put
+valuation_date = "2021-08-23"
+
+[inputs.paper]
+# The paper's Table 2 inputs, as printed.
+label = "Paper (Table 2)"
+spot = 156.70
+sigma = 0.282
+rate = 0.0015
+div_yield = 0.0233
+
+[inputs.data]
+# My data-derived inputs on the valuation date. Each value is read from the Week 2
+# point-in-time dataset (data/processed/features_daily.parquet) at valuation_date,
+# so these numbers are filled in by code, not typed here. The column names say where
+# each input comes from.
+label = "My data (Week 2 features)"
+spot = "close"          # JPM unadjusted close on 2021-08-23 = 156.70
+sigma = "rv_252"        # 252-day close-to-close volatility = 27.22%
+rate = "r_1y"           # 1-year Treasury (DGS1), previous trading day = 0.06%
+div_yield = "div_yield" # trailing 4 dividends / close = 2.30%
+
+[simulation]
+# The paper's method: simulate S at T1, choose call or put, then simulate S at T2.
+n_paths = 1_000_000
+seed = 20210823
+antithetic = true
+convergence_paths = [1_000, 3_000, 10_000, 30_000, 100_000, 300_000, 1_000_000]
+
+[grid]
+# Parameter combinations for the full-factorial run (every combination of the lists).
+# Volatility candidates: the paper's value plus Week 2 volatility features on the
+# valuation date (names are features_daily columns).
+sigma_sources = ["paper", "rv_252", "rv_63", "rv_21", "park_21"]
+# Rate candidates: the paper's value plus Treasury yields on the valuation date.
+# "r_1y" is the point-in-time value (previous trading day); the FRED names are the
+# same-day values used in Week 1.
+rate_sources = ["paper", "r_1y", "DTB3", "DGS6MO", "DGS1", "DGS2"]
+div_yield_sources = ["paper", "div_yield"]
+choice_dates = [0.25, 0.5, 0.75]
+strikes = [140.0, 150.0, 160.0]
+
+[sweeps]
+# One-at-a-time ranges matching the x-axes of the paper's Figures 3-6, plus T1.
+sigma = { start = 0.10, stop = 0.89, step = 0.01 }
+strike = { start = 50.0, stop = 445.0, step = 5.0 }
+rate = { start = 0.001, stop = 0.080, step = 0.001 }
+div_yield = { start = 0.001, stop = 0.080, step = 0.001 }
+choice_date = { start = 0.0, stop = 1.0, step = 0.01 }

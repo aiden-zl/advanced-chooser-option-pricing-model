@@ -1,0 +1,216 @@
+{
+  "benchmarks": {
+    "paper": {
+      "inputs": {
+        "spot": 156.7,
+        "strike": 150.0,
+        "choice_date": 0.5,
+        "expiry": 1.0,
+        "rate": 0.0015,
+        "div_yield": 0.0233,
+        "sigma": 0.282
+      },
+      "closed_form": 29.129924019683912,
+      "quadrature": 29.12992401968371,
+      "quadrature_paper_rule": 29.11220841691936,
+      "mc": {
+        "value": 29.19766361170963,
+        "se": 0.0413821099675028,
+        "ci95": [
+          29.116554676173322,
+          29.278772547245936
+        ],
+        "n_paths": 1000000,
+        "call_share": 0.503961,
+        "zero_payoff_share": 0.250323,
+        "rule": "optimal"
+      },
+      "mc_paper_rule": {
+        "value": 29.175546094099808,
+        "se": 0.04118823135457586,
+        "ci95": [
+          29.09481716064484,
+          29.256275027554775
+        ],
+        "n_paths": 1000000,
+        "call_share": 0.525732,
+        "zero_payoff_share": 0.252772,
+        "rule": "paper"
+      },
+      "european_call_T2": 18.688997498805932,
+      "european_put_T2": 15.373069176074878,
+      "straddle_T2": 34.06206667488081,
+      "switch_price": 151.64394321414153
+    },
+    "data": {
+      "inputs": {
+        "spot": 156.7,
+        "strike": 150.0,
+        "choice_date": 0.5,
+        "expiry": 1.0,
+        "rate": 0.0006,
+        "div_yield": 0.022973835801599122,
+        "sigma": 0.2722172739019238
+      },
+      "closed_form": 28.143710919389136,
+      "quadrature": 28.14371091938896,
+      "quadrature_paper_rule": 28.124370929829073,
+      "mc": {
+        "value": 28.208465530117838,
+        "se": 0.03990325918135168,
+        "ci95": [
+          28.13025514212239,
+          28.286675918113286
+        ],
+        "n_paths": 1000000,
+        "call_share": 0.505705,
+        "zero_payoff_share": 0.250406,
+        "rule": "optimal"
+      },
+      "mc_paper_rule": {
+        "value": 28.18433925844222,
+        "se": 0.039701669076912804,
+        "ci95": [
+          28.10652398705147,
+          28.262154529832966
+        ],
+        "n_paths": 1000000,
+        "call_share": 0.528899,
+        "zero_payoff_share": 0.252932,
+        "rule": "paper"
+      },
+      "european_call_T2": 18.0703512739763,
+      "european_put_T2": 14.839340301220979,
+      "straddle_T2": 32.90969157519728,
+      "switch_price": 151.6874588184019
+    }
+  },
+  "paper_fig2": {
+    "n_points": 2500,
+    "first10_vs_table3_max_abs_diff": 0.2523999999999944,
+    "payoff_marker_max_abs_diff": 0.5833999999999948,
+    "logret_mean": -0.06603505194086251,
+    "logret_mean_se": 0.0057538175642993265,
+    "logret_sd": 0.2876908782149663,
+    "logret_sd_se": 0.004069377374305008,
+    "expected_mean_drift_r_minus_q": -0.06156199999999999,
+    "expected_mean_drift_r_only": -0.03826199999999999,
+    "z_drift_r_minus_q": -0.7774059380360674,
+    "z_drift_r_only": -4.826891299645263,
+    "z_sd": 1.3984641117090435,
+    "ks_stat": 0.01954546321915157,
+    "ks_pvalue": 0.29138120106639165,
+    "paper_paths_call": 18.881551540319187,
+    "paper_paths_call_se": 0.6195051490735531,
+    "paper_paths_put": 16.011135635010252,
+    "paper_paths_put_se": 0.41504768388625574,
+    "closed_form_call": 18.688997498805932,
+    "closed_form_put": 15.373069176074878
+  },
+  "realised_outcome": {
+    "choice_day": "2022-02-23",
+    "s_T1": 148.69000244140625,
+    "switch_price": 151.64394321414153,
+    "choice": "PUT",
+    "expiry_day": "2022-08-23",
+    "s_T2": 115.5199966430664,
+    "payoff": 34.480003356933594,
+    "premium_paper_inputs": 29.129924019683912
+  },
+  "validation": {
+    "passed": 18,
+    "total": 18,
+    "checks": [
+      {
+        "check": "Config: K = $150, T1 = 0.5 y, T2 = 1 y (brief and paper)",
+        "passed": true,
+        "detail": "K=150.0, T1=0.5, T2=1.0"
+      },
+      {
+        "check": "Data inputs equal the Week 2 features on 2021-08-23",
+        "passed": true,
+        "detail": "S0=156.70, sigma=0.2722, q=0.0230, r=0.0006"
+      },
+      {
+        "check": "Paper inputs reproduce the Week 1 value ($29.13)",
+        "passed": true,
+        "detail": "29.1299"
+      },
+      {
+        "check": "Closed form = numerical integration on all grid points",
+        "passed": true,
+        "detail": "max gap 3.4e-13 over 540 points"
+      },
+      {
+        "check": "Simulation within 3 standard errors of closed form (paper inputs)",
+        "passed": true,
+        "detail": "29.198 vs 29.130, z = +1.64"
+      },
+      {
+        "check": "Simulation within 3 standard errors of closed form (data inputs)",
+        "passed": true,
+        "detail": "28.208 vs 28.144, z = +1.62"
+      },
+      {
+        "check": "Every convergence run within 3 standard errors",
+        "passed": true,
+        "detail": "max |z| = 2.24"
+      },
+      {
+        "check": "Paper's choice rule never beats the optimal rule",
+        "passed": true,
+        "detail": "max (paper - optimal) = -2.9e-03"
+      },
+      {
+        "check": "Bounds max(C,P) <= chooser <= C+P on all grid points",
+        "passed": true,
+        "detail": "540 points"
+      },
+      {
+        "check": "T1 = 0 gives max(C,P) and T1 = T2 gives C+P",
+        "passed": true,
+        "detail": "max gap 0.0e+00"
+      },
+      {
+        "check": "Chooser value rises with T1 (both input sets)",
+        "passed": true,
+        "detail": "202 points"
+      },
+      {
+        "check": "Put-call parity holds for the European legs",
+        "passed": true,
+        "detail": "max gap 2.8e-14"
+      },
+      {
+        "check": "Table 3: all 10 payoffs recompute from S_T2 and the choice",
+        "passed": true,
+        "detail": "10/10"
+      },
+      {
+        "check": "Table 3: every choice follows 'call if S_T1 > K'",
+        "passed": true,
+        "detail": "10/10"
+      },
+      {
+        "check": "Figure 2: first 10 points are Table 3's paths (within $0.30)",
+        "passed": true,
+        "detail": "max diff $0.25"
+      },
+      {
+        "check": "Figure 2: paper's 2,500 prices fit GBM with sigma = 28.2% (KS p > 0.05)",
+        "passed": true,
+        "detail": "p = 0.29, sd = 0.2877"
+      },
+      {
+        "check": "Figure 2: paper's drift is r - q (|z| < 3)",
+        "passed": true,
+        "detail": "z = -0.78 (r only: z = -4.83)"
+      },
+      {
+        "check": "Figures 3-6: every call and put curve moves in the same direction as mine",
+        "passed": true,
+        "detail": "4/4 figures"
+      }
+    ]
+  }
+}

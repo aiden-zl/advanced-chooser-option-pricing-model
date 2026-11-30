@@ -1,0 +1,335 @@
+\documentclass[11pt]{article}
+
+% ---------- Packages (same preamble as Weeks 1-2) ----------
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype}
+\usepackage{amsmath}  % newtxmath already provides the AMS symbols
+\usepackage{booktabs,tabularx,array}
+\usepackage{graphicx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{codebg}{HTML}{F4F3EF}
+\lstset{basicstyle=\ttfamily\footnotesize, backgroundcolor=\color{codebg},
+        frame=none, xleftmargin=6pt, xrightmargin=6pt, aboveskip=6pt, belowskip=6pt,
+        columns=fullflexible, keepspaces=true, breaklines=true}
+\setlist{itemsep=2pt, topsep=4pt}
+\graphicspath{{figures/}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{#1}}
+\input{week3_numbers.tex}
+
+% ---------- Title ----------
+\title{\textbf{Replicating the BSM Chooser Option Model for JPMorgan}\\[4pt]
+\large Week 3 Lab Report: Original BSM Model Replication}
+\author{Aiden Leong\\[2pt]
+\small Goldman Sachs Online Internship, Quantitative Research \& Trading\\
+\small Supervisor: Tyler Chan\\
+\small \url{https://github.com/aiden-zl/advanced-chooser-option-pricing-model}}
+\date{29 November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+I code the Black--Scholes--Merton (BSM) chooser option model of Huang, Wang \& Wan~\cite{huang2021} three independent
+ways: Rubinstein's closed form~\cite{rubinstein1991}, numerical integration, and the paper's own two-step simulation.
+All three agree. With the paper's inputs (strike \$150, choice date 0.5 years, expiry 1 year) the chooser is worth
+\wVpaper{}; with my data-derived inputs from Week~2 it is worth \wVdata{}. Almost all of the \wVdiffabs{} gap comes from
+volatility (28.2\% in the paper against my 27.2\%). The paper reports no chooser price, so I validate against what it
+does report: its ten simulated paths (Table~3), its 2,500 simulated expiry prices, which I read from the vector
+graphics of its Figure~2, and its four sensitivity charts. The paper's simulation matches the BSM model with its own
+inputs; its sensitivity charts move in the right directions but use settings the paper does not state. Across 540
+combinations of inputs, volatility moves the price by about \wMEsigma{} and the interest rate by about one cent. All
+\wChecks{} automated checks pass.
+\end{abstract}
+
+% =====================================================================
+\section{Objective}
+The project brief sets three tasks for Week~3:
+\begin{enumerate}
+  \item \textbf{Model implementation:} code the BSM-based chooser option pricing model from the paper.
+  \item \textbf{Parameter configuration:} set strike $= \$150$ and $T_2 = 1$ year, matching the paper.
+  \item \textbf{Initial validation:} compare simulated outputs with the paper's reported results.
+\end{enumerate}
+Deliverables: the BSM model code (Jupyter notebook \code{week3\_bsm\_model.ipynb}), a validation notebook
+(\code{week3\_validation.ipynb}) and a parameter configuration file (\code{config/bsm\_params.toml}). I also try many
+combinations of inputs, as my supervisor asked, and close two items left open in Week~1: pricing with both the
+paper's inputs and my own, and checking the effect of the paper's 0.15\% interest rate.
+
+% =====================================================================
+\section{Background}
+\subsection{The chooser option}
+A simple chooser lets its holder decide at the choice date $T_1$ whether the contract becomes a European call or a
+European put, both with strike $K$ and expiry $T_2$. At $T_1$ the holder takes whichever is worth more, so its value
+then is $\max\{C(S_{T_1}),\,P(S_{T_1})\}$ with $\tau = T_2 - T_1$ left to run. Using put--call parity,
+Rubinstein~\cite{rubinstein1991} showed that this equals a call to $T_2$ plus a put to $T_1$ with an adjusted strike:
+\begin{equation}
+  V_0 \;=\; C\bigl(S_0, K, T_2\bigr) \;+\; e^{-q\tau}\, P\!\bigl(S_0,\; K e^{-(r-q)\tau},\; T_1\bigr),
+  \label{eq:chooser}
+\end{equation}
+where $C$ and $P$ are BSM prices with dividend yield $q$~\cite{hull}. The holder should pick the call exactly when
+$S_{T_1} > K e^{-(r-q)\tau}$, which is \wSwitch{} with the paper's inputs.
+
+\subsection{The paper's method}
+The paper~\cite{huang2021} values the chooser by simulation. It draws the stock price at $T_1 = 0.5$ from the BSM
+lognormal model, picks the call if that price is above \$150 and the put otherwise, draws the price at $T_2 = 1$ from
+the $T_1$ price, and records the payoff. Its Table~2 inputs are $S_0 = \$156.70$, $\sigma = 28.2\%$, $r = 0.15\%$,
+$q = 2.33\%$, $K = \$150$. The paper shows ten sample paths (its Table~3), a chart of payoffs (its Figure~2) and
+sensitivity charts for $\sigma$, $K$, $r$ and $q$ (its Figures~3--6), but it never states a chooser price.
+
+% =====================================================================
+\section{Methods}
+\subsection{Parameter configuration}
+All contract terms and inputs are in one file, \code{config/bsm\_params.toml}, which every script, notebook and test
+reads. It holds the contract ($K = \$150$, $T_1 = 0.5$, $T_2 = 1$, valuation date 23 August 2021), the paper's Table~2
+inputs, the names of the Week~2 features that supply my data inputs, the simulation settings, and the lists of
+values for the parameter grid. My data inputs are read from the Week~2 point-in-time dataset on 23 August 2021
+(Table~\ref{tab:inputs}), so they are never typed by hand. For the rate I use the 1-year Treasury yield from the
+previous trading day (0.06\%), the point-in-time value from Week~2; the same-day value used in Week~1 (0.07\%) gives
+\wVdataSeven{}, the same price to the cent.
+
+\begin{table}[H]
+\centering\small
+\caption{The two input sets on 23 August 2021.}
+\label{tab:inputs}
+\begin{tabularx}{\linewidth}{@{}lrrL@{}}
+\toprule
+Input & Paper & My data & Source of my value (Week~2 feature) \\
+\midrule
+Spot price $S_0$ & \$156.70 & \$156.70 & JPM close (\code{close}) \\
+Volatility $\sigma$ & 28.2\% & 27.22\% & 252-day close-to-close volatility (\code{rv\_252}) \\
+Risk-free rate $r$ & 0.15\% & 0.06\% & 1-year Treasury, previous trading day (\code{r\_1y}) \\
+Dividend yield $q$ & 2.33\% & 2.30\% & Last four dividends / close (\code{div\_yield}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Model code}
+The model is in \code{src/models/bsm.py}; the model notebook prints each function's code and runs it. There are
+three pricing methods, each of which checks the others:
+\begin{enumerate}
+  \item \textbf{Closed form:} equation~\eqref{eq:chooser}.
+  \item \textbf{Numerical integration:} the discounted expected value at $T_1$ of $\max(C, P)$, integrated over the
+        $T_1$ stock price. This has no simulation noise and does not use equation~\eqref{eq:chooser}.
+  \item \textbf{Two-step simulation:} the paper's method, with drift $r - q$ under the risk-neutral measure,
+        \wMCn{} paths, a fixed seed, and antithetic pairs (each random draw is also used with its sign flipped,
+        which reduces noise). It reports a standard error.
+\end{enumerate}
+Methods 2 and 3 can use either choice rule: the value-maximising rule ($S_{T_1} > K e^{-(r-q)\tau}$) or the paper's
+rule ($S_{T_1} > K$).
+
+\subsection{Reading the paper's results}
+The paper's charts are vector graphics, so the PDF stores the exact position of every plotted point. A script
+(\code{src/paper\_reference.py}) converts those pages to SVG, finds each point's centre and the chart gridlines, and
+converts positions to values. This recovers 2,500 simulated expiry prices from Figure~2 and 80 points per curve from
+Figures~3--6, with a reading precision of about \$0.30 on Figures~2 and~4 and \$0.05 on the others. I also typed
+Table~3. The results are committed in \code{data/reference/}; the paper's PDF is not.
+
+\subsection{Parameter combinations}
+Besides the paper's one-at-a-time sweeps, I priced every combination of: 5 volatilities (the paper's 28.2\% and four
+Week~2 volatility features), 6 rates (the paper's 0.15\% and five Treasury yields), 2 dividend yields, 3 choice
+dates (0.25, 0.5, 0.75 years) and 3 strikes (\$140, \$150, \$160): \wGridN{} combinations. I also varied $T_1$ from
+0 to 1 year, which the paper lists as a limitation it did not study, and priced the same contract on every trading
+day from 2018 to 2024 using that day's Week~2 features.
+
+\subsection{Validation}
+\code{python -m src.week3\_run} computes every result and runs \wChecks{} checks (Table~\ref{tab:checks}). The same
+checks, plus ten unit tests, run in the GitHub Actions workflow, which also executes both notebooks.
+
+% =====================================================================
+\section{Results}
+\subsection{The three methods agree}
+With the paper's inputs the closed form gives \$\wVcf{} and numerical integration gives \$\wVquad{}. The simulation
+gives \wMCpaper{} with a standard error of \wMCsepaper{}, which is \wMCzpaper{} standard errors from the closed form;
+with my data inputs it gives \wMCdata{} (\wMCzdata{} standard errors). The paper inputs reproduce the \wVpaper{} I
+computed in Week~1.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig1_mc_convergence.png}
+\caption{Simulated chooser value against the number of paths. Data check: every 95\% interval contains the closed-form
+price, and the intervals narrow as paths are added.}
+\label{fig:conv}
+\end{figure}
+
+\subsection{Comparison with the paper's simulation (Table~3 and Figure~2)}
+All ten payoffs in the paper's Table~3 recompute exactly from the expiry price and the choice, and all ten choices
+follow ``call if the $T_1$ price is above \$150''. The first ten points of Figure~2 are Table~3's ten paths (within
+\wFtwotable{}), so both come from one simulation of 2,500 paths. Figure~\ref{fig:paper_sim} compares those 2,500
+prices with the BSM distribution for the paper's inputs.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig2_paper_simulation.png}
+\caption{The paper's 2,500 simulated expiry prices against the BSM lognormal distribution with its Table~2 inputs.
+Data check: the histogram follows the curve (Kolmogorov--Smirnov $p = \wFtwoks{}$), and the standard deviation of the
+log returns is \wFtwosd{}, against 28.2\%.}
+\label{fig:paper_sim}
+\end{figure}
+
+The average log return of the paper's prices is \wFtwomean{} (standard error \wFtwose{}). A drift of $r - q$ predicts
+\wFtwoexprq{} ($z = \wFtwozrq{}$), while a drift of $r$ without dividends predicts \wFtwoexpr{} ($z = \wFtwozr{}$), so
+the paper's simulation did subtract the dividend yield. Valuing a plain 1-year call and put on the paper's 2,500
+prices gives \wFtwocall{} and \wFtwoput{} (standard errors \wFtwocallse{} and \wFtwoputse{}), against my
+\wCallpaper{} and \wPutpaper{}: within about one and a half standard errors. The paper's simulation is therefore
+consistent with my model.
+
+The paper's choice rule is not quite the value-maximising one. Between \$150 and \wSwitch{} it takes the call even
+though the put is worth slightly more. Using its rule lowers the price from \wVpaper{} to \wVpaperrule{}, a loss of
+\wRuleloss{} cents. None of the ten Table~3 paths falls in that band, so its choices are also the optimal ones.
+
+\subsection{Comparison with the paper's sensitivity charts (Figures~3--6)}
+These charts show plain 1-year European call and put values, not the chooser, as one input changes.
+Figure~\ref{fig:curves} overlays my BSM values at the Table~2 inputs.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig3_paper_sensitivity_curves.png}
+\caption{The paper's Figures~3--6 (points) against my BSM call and put (lines). Data check: every curve moves in the
+same direction as mine; average gaps are \wMAEcThree{}/\wMAEpThree{} (call/put) for volatility,
+\wMAEcFour{}/\wMAEpFour{} for strike, \wMAEcFive{}/\wMAEpFive{} for the rate and \wMAEcSix{}/\wMAEpSix{} for the
+dividend yield.}
+\label{fig:curves}
+\end{figure}
+
+The difference between the call and the put, $C - P = S_0e^{-qT} - Ke^{-rT}$, does not depend on volatility, so it
+tests the rate and dividend settings directly. At the Table~2 inputs it should be \wParModel{}. The paper's charts
+show \wParThree{} (Figure~3), \wParFour{} (Figure~4), \wParSix{} (Figure~6) and \wParFive{} (Figure~5). No single
+setting gives all four, so each chart used different, unstated inputs, and the exact settings cannot be recovered
+from the paper. I record this as a limitation of the paper rather than of the model.
+
+\subsection{Paper inputs against my data inputs}
+Table~\ref{tab:swap} replaces the paper's inputs with mine one at a time.
+
+\begin{table}[H]
+\centering\small
+\caption{Chooser value when each paper input is replaced by my data value ($K = \$150$, $T_1 = 0.5$, $T_2 = 1$).}
+\label{tab:swap}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Change from the paper's inputs & Chooser value & Change \\
+\midrule
+None (paper inputs) & \wVpaper{} & -- \\
+Spot price: \$156.70 $\to$ \$156.70 & \wVpaper{} & \wSwapspot{} \\
+Volatility: 28.2\% $\to$ 27.22\% & \wSwapsigmaV{} & \wSwapsigma{} \\
+Risk-free rate: 0.15\% $\to$ 0.06\% & \wSwaprateV{} & \wSwaprate{} \\
+Dividend yield: 2.33\% $\to$ 2.30\% & \wSwapqV{} & \wSwapq{} \\
+All four (my data inputs) & \wVdata{} & \wVdiff{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The volatility gap found in Week~1 explains essentially all of the difference. The paper's unexplained 0.15\% rate
+changes the price by less than one cent, which closes the Week~1 question about it.
+
+\subsection{Parameter combinations}
+Across all \wGridN{} combinations the chooser is worth between \wGridmin{} and \wGridmax{}. Averaging over the other
+inputs, the volatility choice moves the value by \wMEsigma{}, the choice date by \wMEtone{}, the strike by
+\wMEstrike{}, and the rate and dividend choices by about \wMErate{} each.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{fig4_parameter_grid.png}
+\caption{Chooser value for each volatility and rate input. Data check: values change down the rows (volatility) but
+barely across the columns (rate); the 252-day row with the previous-day 1-year rate is my data price, \wVdata{}.}
+\label{fig:grid}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig5_choice_date.png}
+\caption{Chooser value against the choice date. Data check: at $T_1 = 0$ it equals the call alone, at $T_1 = T_2$ it
+equals the call plus the put, and it rises steadily in between.}
+\label{fig:t1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig6_rolling_value.png}
+\caption{The same 1-year chooser priced every trading day from that day's Week~2 features, as a percentage of the
+JPM price. Data check: the chooser is always above the call alone; both jump when the March~2020 crash enters the
+252-day volatility window and drop when it leaves a year later.}
+\label{fig:rolling}
+\end{figure}
+
+\subsection{What actually happened}
+On the choice date (\wROdayone{}) JPM closed at \wROone{}, below the switch price, so the holder would have chosen the
+put. JPM closed at \wROtwo{} on \wROdaytwo{}, so the put paid \wROpay{}, against a price of \wVpaper{} a year
+earlier. This is one outcome, not a test of the model.
+
+\subsection{Validation summary}
+\begin{table}[H]
+\centering\small
+\caption{Automated checks (\code{python -m src.week3\_run}). All \wChecks{} pass.}
+\label{tab:checks}
+\begin{tabularx}{\linewidth}{@{}rL@{}}
+\toprule
+\# & Check \\
+\midrule
+1--3 & Config has $K = \$150$, $T_1 = 0.5$, $T_2 = 1$; data inputs equal the Week~2 features; paper inputs give the Week~1 value \wVpaper{} \\
+4 & Closed form equals numerical integration at all \wGridN{} grid points (largest gap below $10^{-12}$) \\
+5--7 & Simulation within 3 standard errors of the closed form (both input sets, every convergence run) \\
+8--12 & Paper's rule never beats the optimal rule; $\max(C,P) \le V \le C+P$; correct limits at $T_1 = 0$ and $T_1 = T_2$; value rises with $T_1$; put--call parity \\
+13--14 & Table~3 payoffs recompute (10/10) and its choices follow ``call if $S_{T_1} > K$'' (10/10) \\
+15--17 & Figure~2 contains Table~3's paths; its prices fit the BSM distribution; its drift is $r - q$ \\
+18 & Figures~3--6: every curve moves in the same direction as mine \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Discussion}
+\paragraph{What reproduces and what does not.} The model itself reproduces: three methods agree, and the paper's own
+simulated prices follow the BSM distribution with its stated inputs and a drift of $r - q$. The paper's sensitivity
+charts reproduce in direction but not exactly in level, because each chart used different unstated settings.
+Since the paper gives no chooser price, the price I report cannot be compared with a number in the paper.
+
+\paragraph{Which inputs matter.} The price depends mainly on volatility, then on the choice date and the strike. The
+interest rate barely matters at 2021 rate levels, so the question of which Treasury yield to use, open since Week~1,
+has no practical effect here. The choice of volatility estimate does: the 21-day and 252-day estimates differ by
+about \$10 in price.
+
+\paragraph{Limitations.} BSM assumes constant volatility, but Figure~\ref{fig:rolling} shows that the price depends
+heavily on which volatility window is used. This is the weakness that the machine-learning volatility models in
+Weeks~5--6 are meant to address. All results here are model prices; none has been compared with market prices yet.
+
+% =====================================================================
+\section{Conclusion and next steps}
+All three Week~3 deliverables are complete: the BSM chooser model in a Jupyter notebook, a validation notebook, and a
+parameter configuration file. With $K = \$150$ and $T_2 = 1$ year the chooser is worth \wVpaper{} with the paper's
+inputs and \wVdata{} with mine. Week~4 will measure the model's error against market prices (MAE and RMSE). Chooser
+options are not exchange-traded, so I will compare with the listed JPM calls and puts that make up the chooser in
+equation~\eqref{eq:chooser}; choosing a source for those historical option prices is the main open item.
+
+% =====================================================================
+\appendix
+\section{Reproducing these results}
+\begin{lstlisting}
+git clone https://github.com/aiden-zl/advanced-chooser-option-pricing-model
+cd advanced-chooser-option-pricing-model
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python -m src.week3_run          # prices, parameter grid, 18 checks (offline, no keys)
+python -m pytest -q              # all tests, including the Week 3 model tests
+python -m src.week3_figures      # figures for this report
+python -m src.build_notebooks    # execute both notebooks and export HTML copies
+tectonic -X compile deliverables/week3/lab_report.tex
+\end{lstlisting}
+
+\begin{thebibliography}{9}\small\raggedright
+\bibitem{huang2021} Z.~Huang, X.~Wang and W.~Wan. Exploration of JPMorgan chooser option pricing.
+  \emph{BCP Business \& Management}, 15:93--102, 2021.
+\bibitem{rubinstein1991} M.~Rubinstein. Options for the undecided. \emph{Risk}, 4(4), 1991.
+\bibitem{hull} J.~C.~Hull. \emph{Options, Futures, and Other Derivatives}. Pearson.
+\end{thebibliography}
+
+\end{document}

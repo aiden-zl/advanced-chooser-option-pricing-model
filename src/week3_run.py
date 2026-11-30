@@ -303,7 +303,7 @@ def _write_numbers(stats_: dict):
     P, D = b["paper"], b["data"]
 
     def money(x):
-        return f"\\${x:,.2f}"
+        return f"$-$\\${-x:,.2f}" if x < -0.005 else f"\\${abs(x):,.2f}"
 
     def pct(x, nd=2):
         return f"{100 * x:.{nd}f}\\%"
@@ -313,7 +313,7 @@ def _write_numbers(stats_: dict):
     me = me.set_index("input")
     macros = {
         "wVpaper": money(P["closed_form"]), "wVdata": money(D["closed_form"]),
-        "wVdiff": money(D["closed_form"] - P["closed_form"]),
+        "wVdiff": money(D["closed_form"] - P["closed_form"]), "wVdiffabs": money(abs(D["closed_form"] - P["closed_form"])),
         "wVdiffpct": pct((D["closed_form"] - P["closed_form"]) / P["closed_form"], 1),
         "wVquad": f"{P['quadrature']:.6f}", "wVcf": f"{P['closed_form']:.6f}",
         "wMCpaper": money(P["mc"]["value"]), "wMCsepaper": f"{P['mc']['se']:.3f}",
@@ -329,6 +329,8 @@ def _write_numbers(stats_: dict):
         "wCalldata": money(D["european_call_T2"]), "wPutdata": money(D["european_put_T2"]),
         "wSwapsigma": money(sw.loc["Volatility sigma", "diff"]), "wSwaprate": money(sw.loc["Risk-free rate r", "diff"]),
         "wSwapq": money(sw.loc["Dividend yield q", "diff"]), "wSwapspot": money(sw.loc["Spot price S0", "diff"]),
+        "wSwapsigmaV": money(sw.loc["Volatility sigma", "value"]), "wSwaprateV": money(sw.loc["Risk-free rate r", "value"]),
+        "wSwapqV": money(sw.loc["Dividend yield q", "value"]),
         "wVdataSeven": money(sw.loc["My data, same-day DGS1 (0.07%)", "value"]),
         "wGridN": f"{len(grid):,}", "wGridmin": money(grid.chooser.min()), "wGridmax": money(grid.chooser.max()),
         "wMEsigma": money(me.loc["sigma_source", "spread"]), "wMEstrike": money(me.loc["strike", "spread"]),

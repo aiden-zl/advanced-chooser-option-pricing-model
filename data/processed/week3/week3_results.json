@@ -14,27 +14,27 @@
       "quadrature": 29.12992401968371,
       "quadrature_paper_rule": 29.11220841691936,
       "mc": {
-        "value": 29.19766361170963,
-        "se": 0.0413821099675028,
+        "value": 29.173270107296826,
+        "se": 0.030665192163736327,
         "ci95": [
-          29.116554676173322,
-          29.278772547245936
+          29.113166330655904,
+          29.233373883937748
         ],
         "n_paths": 1000000,
-        "call_share": 0.503961,
-        "zero_payoff_share": 0.250323,
+        "call_share": 0.504002,
+        "zero_payoff_share": 0.250415,
         "rule": "optimal"
       },
       "mc_paper_rule": {
-        "value": 29.175546094099808,
-        "se": 0.04118823135457586,
+        "value": 29.152742652360516,
+        "se": 0.030721060024627968,
         "ci95": [
-          29.09481716064484,
-          29.256275027554775
+          29.092529374712246,
+          29.212955930008786
         ],
         "n_paths": 1000000,
-        "call_share": 0.525732,
-        "zero_payoff_share": 0.252772,
+        "call_share": 0.52603,
+        "zero_payoff_share": 0.252837,
         "rule": "paper"
       },
       "european_call_T2": 18.688997498805932,
@@ -56,27 +56,27 @@
       "quadrature": 28.14371091938896,
       "quadrature_paper_rule": 28.124370929829073,
       "mc": {
-        "value": 28.208465530117838,
-        "se": 0.03990325918135168,
+        "value": 28.184923399337027,
+        "se": 0.029515970764858197,
         "ci95": [
-          28.13025514212239,
-          28.286675918113286
+          28.127072096637907,
+          28.242774702036147
         ],
         "n_paths": 1000000,
-        "call_share": 0.505705,
-        "zero_payoff_share": 0.250406,
+        "call_share": 0.505771,
+        "zero_payoff_share": 0.250472,
         "rule": "optimal"
       },
       "mc_paper_rule": {
-        "value": 28.18433925844222,
-        "se": 0.039701669076912804,
+        "value": 28.16382072254887,
+        "se": 0.02957037606628667,
         "ci95": [
-          28.10652398705147,
-          28.262154529832966
+          28.10586278545895,
+          28.22177865963879
         ],
         "n_paths": 1000000,
-        "call_share": 0.528899,
-        "zero_payoff_share": 0.252932,
+        "call_share": 0.529178,
+        "zero_payoff_share": 0.252917,
         "rule": "paper"
       },
       "european_call_T2": 18.0703512739763,
@@ -144,12 +144,12 @@
       {
         "check": "Simulation within 3 standard errors of closed form (paper inputs)",
         "passed": true,
-        "detail": "29.198 vs 29.130, z = +1.64"
+        "detail": "29.173 vs 29.130, z = +1.41"
       },
       {
         "check": "Simulation within 3 standard errors of closed form (data inputs)",
         "passed": true,
-        "detail": "28.208 vs 28.144, z = +1.62"
+        "detail": "28.185 vs 28.144, z = +1.40"
       },
       {
         "check": "Every convergence run within 3 standard errors",

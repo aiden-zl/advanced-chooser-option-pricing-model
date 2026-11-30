@@ -34,7 +34,7 @@ div_yield = "div_yield" # trailing 4 dividends / close = 2.30%
 # The paper's method: simulate S at T1, choose call or put, then simulate S at T2.
 n_paths = 1_000_000
 seed = 20210823
-antithetic = true
+antithetic = false   # tested: antithetic pairs raise the standard error for this V-shaped payoff
 convergence_paths = [1_000, 3_000, 10_000, 30_000, 100_000, 300_000, 1_000_000]
 
 [grid]

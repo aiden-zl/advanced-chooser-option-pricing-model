@@ -4,3 +4,6 @@ __pycache__/
 *.pyc
 .DS_Store
 data/cache/
+
+# personal study notes (kept local)
+notes/

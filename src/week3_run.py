@@ -262,7 +262,7 @@ def validate(cfg, bench, conv, grid, sw, t1s, comp_summary, t3, f2) -> dict:
         z = (b["mc"]["value"] - b["closed_form"]) / b["mc"]["se"]
         add(f"Simulation within 3 standard errors of closed form ({name} inputs)", abs(z) < 3,
             f"{b['mc']['value']:.3f} vs {b['closed_form']:.3f}, z = {z:+.2f}")
-    zc = conv[conv.antithetic]["z"].abs().max()
+    zc = conv["z"].abs().max()
     add("Every convergence run within 3 standard errors", zc < 3, f"max |z| = {zc:.2f}")
     worse = float((grid.chooser_paper_rule - grid.chooser).max())
     add("Paper's choice rule never beats the optimal rule", worse < 1e-10, f"max (paper - optimal) = {worse:.1e}")
@@ -321,6 +321,8 @@ def _write_numbers(stats_: dict):
         "wMCzpaper": f"{(P['mc']['value'] - P['closed_form']) / P['mc']['se']:+.2f}",
         "wMCzdata": f"{(D['mc']['value'] - D['closed_form']) / D['mc']['se']:+.2f}",
         "wMCn": f"{P['mc']['n_paths']:,}",
+        "wSEplain": f"{stats_['conv'].query('n_paths == 1000000 and not antithetic').se.iat[0]:.3f}",
+        "wSEanti": f"{stats_['conv'].query('n_paths == 1000000 and antithetic').se.iat[0]:.3f}",
         "wVpaperrule": money(P["quadrature_paper_rule"]),
         "wRuleloss": f"{100 * (P['closed_form'] - P['quadrature_paper_rule']):.1f}",
         "wSwitch": money(P["switch_price"]),
@@ -391,7 +393,7 @@ def run(write: bool = True) -> dict:
         roll.to_csv(OUT / "rolling_chooser_daily.csv", index_label="date")
         summary = {"benchmarks": bench, "paper_fig2": f2, "realised_outcome": ro, "validation": val}
         (OUT / "week3_results.json").write_text(json.dumps(summary, indent=2, default=float))
-        _write_numbers({"bench": bench, "swap": sw, "fig2": f2, "realised": ro, "comp_summary": comp_summary,
+        _write_numbers({"conv": conv, "bench": bench, "swap": sw, "fig2": f2, "realised": ro, "comp_summary": comp_summary,
                         "main_effects": me, "grid": grid, "validation": val})
     return {"bench": bench, "conv": conv, "grid": grid, "main_effects": me, "swap": sw, "t1_sweep": t1s,
             "one_at_a_time": oat, "comparison": comp, "comparison_summary": comp_summary, "table3": t3,

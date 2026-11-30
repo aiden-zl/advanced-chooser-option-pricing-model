@@ -121,8 +121,7 @@ three pricing methods, each of which checks the others:
   \item \textbf{Numerical integration:} the discounted expected value at $T_1$ of $\max(C, P)$, integrated over the
         $T_1$ stock price. This has no simulation noise and does not use equation~\eqref{eq:chooser}.
   \item \textbf{Two-step simulation:} the paper's method, with drift $r - q$ under the risk-neutral measure,
-        \wMCn{} paths, a fixed seed, and antithetic pairs (each random draw is also used with its sign flipped,
-        which reduces noise). It reports a standard error.
+        \wMCn{} paths and a fixed seed. It reports a standard error.
 \end{enumerate}
 Methods 2 and 3 can use either choice rule: the value-maximising rule ($S_{T_1} > K e^{-(r-q)\tau}$) or the paper's
 rule ($S_{T_1} > K$).
@@ -152,6 +151,12 @@ With the paper's inputs the closed form gives \$\wVcf{} and numerical integratio
 gives \wMCpaper{} with a standard error of \wMCsepaper{}, which is \wMCzpaper{} standard errors from the closed form;
 with my data inputs it gives \wMCdata{} (\wMCzdata{} standard errors). The paper inputs reproduce the \wVpaper{} I
 computed in Week~1.
+
+I also tried antithetic pairs, a common noise-reduction trick in which every random draw is reused with its sign
+flipped. For this option it made the estimate noisier: at one million paths the standard error rose from \wSEplain{}
+to \wSEanti{} (Figure~\ref{fig:conv}). The chooser pays off when the stock moves a lot in either direction, so a draw
+and its mirror image tend to pay off together, and pairing them adds noise instead of cancelling it. I therefore use
+plain sampling.
 
 \begin{figure}[H]
 \centering

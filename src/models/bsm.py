@@ -143,7 +143,7 @@ def chooser_quadrature(spot, strike, choice_date, expiry, rate, div_yield, sigma
 
 
 def simulate_two_step(spot, strike, choice_date, expiry, rate, div_yield, sigma,
-                      n_paths=100_000, seed=0, rule="optimal", antithetic=True):
+                      n_paths=100_000, seed=0, rule="optimal", antithetic=False):
     """The paper's method: two GBM steps under the risk-neutral measure.
 
     S_T1 = S0 exp((r - q - sigma^2/2) T1 + sigma sqrt(T1) Z1)
@@ -168,11 +168,14 @@ def simulate_two_step(spot, strike, choice_date, expiry, rate, div_yield, sigma,
 
 
 def chooser_monte_carlo(spot, strike, choice_date, expiry, rate, div_yield, sigma,
-                        n_paths=100_000, seed=0, rule="optimal", antithetic=True) -> dict:
+                        n_paths=100_000, seed=0, rule="optimal", antithetic=False) -> dict:
     """Monte Carlo chooser value with its standard error.
 
     With antithetic pairs the standard error is computed from the pair averages, which
-    are independent, rather than from the correlated individual paths.
+    are independent, rather than from the correlated individual paths. For the chooser,
+    antithetic pairs make the estimate noisier, not less noisy: the payoff is V-shaped
+    (like a straddle), so a draw and its mirror image tend to pay off together and the
+    pair averages are positively correlated. The default is therefore plain sampling.
     """
     sim = simulate_two_step(spot, strike, choice_date, expiry, rate, div_yield, sigma,
                             n_paths=n_paths, seed=seed, rule=rule, antithetic=antithetic)
@@ -207,7 +210,7 @@ def implied_normals(s_start, s_end, dt, rate, div_yield, sigma):
     return (np.log(np.asarray(s_end) / np.asarray(s_start)) - (rate - div_yield - 0.5 * sigma**2) * dt) / (sigma * np.sqrt(dt))
 
 
-def price_all(inp: ChooserInputs, n_paths=1_000_000, seed=0, antithetic=True) -> dict:
+def price_all(inp: ChooserInputs, n_paths=1_000_000, seed=0, antithetic=False) -> dict:
     """Every method on one set of inputs, for tables and notebooks."""
     kw = inp.as_kwargs()
     call, put = bs_call_put(inp.spot, inp.strike, inp.expiry, inp.rate, inp.div_yield, inp.sigma)

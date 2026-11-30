@@ -32,7 +32,7 @@
 \small Goldman Sachs Online Internship, Quantitative Research \& Trading\\
 \small Supervisor: Tyler Chan\\
 \small \url{https://github.com/aiden-zl/advanced-chooser-option-pricing-model}}
-\date{25 November 2026}
+\date{25 November 2026 (addendum, Section~\ref{sec:addendum}, added 29 November 2026)}
 
 \begin{document}
 \maketitle
@@ -241,6 +241,62 @@ by about one to two weeks but rules out look-ahead. CPI and unemployment dates m
 \paragraph{Limitations.} GDELT's average JPMorgan tone in 2024 (\wTonetwentyfour{}) was far above any earlier year (the
 highest earlier yearly average was \wToneprevmax{}), so the expanding percentile stays near 1 for most of 2024. The short-term rates are almost
 perfectly correlated with each other. Both are noted for the feature-selection step in Week~5.
+
+% =====================================================================
+\section{Addendum (added in Week 3): data quality and feature stability}\label{sec:addendum}
+My supervisor suggested two extensions to this week's work. Both are in \code{src/pipeline/quality.py}, which reads
+the finished dataset without changing it and writes to \code{data/processed/quality/}.
+
+\subsection{Data-quality rules}
+The validation checks above test this particular dataset. To catch a bad upstream file in future scheduled runs, I
+added 13 general rules that any rebuild must pass (Table~\ref{tab:dq}). All 13 pass.
+
+\begin{table}[H]
+\centering\small
+\caption{Data-quality rules, run on every rebuild (\code{python -m src.pipeline.quality}).}
+\label{tab:dq}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+Type & Rules \\
+\midrule
+Schema & All 22 documented features present; every feature numeric \\
+Calendar & Dates unique and increasing; no weekends; no gap over 4 days \\
+Completeness and validity & No blank or infinite values; every value in its plausible range; volatilities positive \\
+Staleness & No daily feature frozen longer than its limit (e.g.\ 2 days for returns, 30 for Treasury yields);
+  dividends arrive at least every 100 days (largest gap: 95 days) \\
+Consistency & \code{div\_yield} $=$ \code{div\_ttm} / close; \code{rate\_mom\_21} equals the 21-day change in
+  \code{r\_1y}; \code{ret\_1d} equals the log change in the close \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent The first version of the staleness rule flagged the trailing dividend, which stayed at \$3.60 for 316 trading
+days. That is real: JPM paid an unchanged \$0.90 quarterly dividend through 2020--21. A repeated value is normal for
+dividends and monthly data, so for those I check that new payments keep arriving rather than that the value changes.
+
+\subsection{Feature stability}
+In Week~5 the models will train on the first 70\% of days (January 2018 to November 2022), tune on the next 15\% and
+test on the last 15\% (December 2023 to December 2024). A feature whose values in the test year look very different
+from training is risky to learn from. I measure this with the Population Stability Index (PSI): split the training
+values into ten equal-sized bins and compare the share of test values in each bin. The usual reading is below 0.10
+stable, 0.10--0.25 moderate shift, above 0.25 large shift.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig6_feature_stability.png}
+\caption{PSI of each feature between the training and test periods, as built (orange) and after ranking each value
+within the past year (blue). Data check: daily returns and the volume ratio are stable; levels such as interest rates
+and dividends shift the most, as expected after the 2022--23 rate rises.}
+\label{fig:stability}
+\end{figure}
+
+As built, only the volume ratio is stable and daily returns show a moderate shift; the other 20 features shift a lot.
+This is mostly expected: training covers the near-zero rates of 2020--21, while the test year has rates near 5\%. To
+see whether a simple transformation helps, I re-ranked each feature against its own past year (a point-in-time
+percentile). That makes four features stable (returns, volume ratio, VIX and news sentiment) and roughly halves the
+PSI of several volatility features, but the rate and macro levels remain unstable. Ranking against all past history
+did not help, because many features reached new highs in 2024. For Week~5 this means preferring changes and
+recent-window ranks to raw levels, and treating the rate and macro features with care.
 
 % =====================================================================
 \section{Conclusion and next steps}

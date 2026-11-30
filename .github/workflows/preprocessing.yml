@@ -32,6 +32,9 @@ jobs:
       - name: Build and validate features (10 checks)
         run: python -m src.pipeline.run --check
 
+      - name: Data-quality rules and feature stability (Week 2 addendum)
+        run: python -m src.pipeline.quality --check
+
       - name: Week 3 chooser model and validation (18 checks)
         run: python -m src.week3_run --check
 

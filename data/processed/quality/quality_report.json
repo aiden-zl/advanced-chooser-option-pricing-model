@@ -1,0 +1,134 @@
+{
+  "rules_passed": 13,
+  "rules_total": 13,
+  "rules": [
+    {
+      "rule": "All documented features present",
+      "type": "schema",
+      "passed": true,
+      "detail": "none missing"
+    },
+    {
+      "rule": "Every feature is numeric (float)",
+      "type": "schema",
+      "passed": true,
+      "detail": "all float"
+    },
+    {
+      "rule": "Dates unique and strictly increasing",
+      "type": "calendar",
+      "passed": true,
+      "detail": "1761 dates, 2018-01-02 to 2024-12-31"
+    },
+    {
+      "rule": "No weekend dates",
+      "type": "calendar",
+      "passed": true,
+      "detail": "0 weekend rows"
+    },
+    {
+      "rule": "No calendar gap over 4 days (long weekends only)",
+      "type": "calendar",
+      "passed": true,
+      "detail": "largest gap 4 days"
+    },
+    {
+      "rule": "No blank or infinite values",
+      "type": "completeness",
+      "passed": true,
+      "detail": "0 blanks, 0 infinite"
+    },
+    {
+      "rule": "Every value inside its plausible range",
+      "type": "validity",
+      "passed": true,
+      "detail": "all in range"
+    },
+    {
+      "rule": "No daily feature frozen longer than its limit (16 features)",
+      "type": "staleness",
+      "passed": true,
+      "detail": "all within limits"
+    },
+    {
+      "rule": "Dividends arrive at least every 100 days",
+      "type": "staleness",
+      "passed": true,
+      "detail": "28 payments, largest gap 95 days"
+    },
+    {
+      "rule": "div_yield equals div_ttm / close",
+      "type": "consistency",
+      "passed": true,
+      "detail": "max gap 0.0e+00"
+    },
+    {
+      "rule": "rate_mom_21 equals the 21-day change in r_1y",
+      "type": "consistency",
+      "passed": true,
+      "detail": "max gap 0.0e+00"
+    },
+    {
+      "rule": "ret_1d equals the log change in close",
+      "type": "consistency",
+      "passed": true,
+      "detail": "max gap 9.0e-16"
+    },
+    {
+      "rule": "Volatility features positive",
+      "type": "validity",
+      "passed": true,
+      "detail": "all positive"
+    }
+  ],
+  "longest_flat_run_days": {
+    "ret_1d": 1,
+    "rv_21": 1,
+    "rv_63": 1,
+    "rv_252": 1,
+    "park_21": 1,
+    "volume_ratio_21": 1,
+    "div_ttm": 316,
+    "div_yield": 2,
+    "div_growth_yoy": 65,
+    "vix": 2,
+    "corr_jpm_vix_63": 1,
+    "r_3m": 10,
+    "r_6m": 9,
+    "r_1y": 8,
+    "slope_10y_3m": 3,
+    "rate_mom_21": 6,
+    "rate_mom_63": 6,
+    "fed_funds": 289,
+    "cpi_yoy": 25,
+    "unrate": 86,
+    "sent_news": 3,
+    "sent_consumer": 35
+  },
+  "split": {
+    "train": [
+      "2018-01-02",
+      "2022-11-22",
+      1233
+    ],
+    "validation": [
+      "2022-11-23",
+      "2023-12-12",
+      264
+    ],
+    "test": [
+      "2023-12-13",
+      "2024-12-31",
+      264
+    ]
+  },
+  "stability_counts_test": {
+    "large shift": 20,
+    "moderate shift": 1,
+    "stable": 1
+  },
+  "stability_counts_test_ranked": {
+    "large shift": 18,
+    "stable": 4
+  }
+}

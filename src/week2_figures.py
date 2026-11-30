@@ -133,12 +133,33 @@ def fig_corr(df):
     _save(fig, "fig5_feature_correlation.png", "features_daily.parquet")
 
 
+def fig_stability():
+    """Week 2 addendum (added in Week 3): PSI of each feature, training period vs test period."""
+    st = pd.read_csv(PROC / "quality" / "feature_stability.csv").sort_values("psi_test")
+    fig, ax = plt.subplots(figsize=(8, 5.6))
+    y = np.arange(len(st))
+    ax.barh(y + 0.2, st.psi_test, height=0.38, color=C[1], label="Feature as built")
+    ax.barh(y - 0.2, st.psi_test_ranked, height=0.38, color=C[0], label="Rank within the past year")
+    ax.set_xscale("log")
+    for x, lab in ((0.10, "0.10 stable"), (0.25, "0.25 large shift")):
+        ax.axvline(x, color=INK2, lw=0.9, ls="--")
+        ax.text(x * 1.05, len(st) - 0.3, lab, fontsize=7.8, color=INK2, va="top")
+    ax.set_yticks(y, st.feature, fontsize=8)
+    ax.set_xlabel("Population Stability Index, training (2018-01 to 2022-11) vs test (2023-12 to 2024-12), log scale")
+    ax.grid(axis="y", visible=False)
+    ax.set_title("Feature stability across the planned Week 5 split")
+    ax.legend(loc="lower right", fontsize=8)
+    _save(fig, "fig6_feature_stability.png", "data/processed/quality/feature_stability.csv")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     df = pd.read_parquet(PROC / "features_daily.parquet")
     flags = pd.read_csv(PROC / "outlier_flags.csv", index_col="date", parse_dates=True)
     log = json.loads((PROC / "cleaning_log.json").read_text())
     fig_gaps(log); fig_outliers(flags, log); fig_vol(df); fig_sentiment(df); fig_corr(df)
+    if (PROC / "quality" / "feature_stability.csv").exists():
+        fig_stability()
     c = df[list(FEATURES)].corr().abs().where(~np.eye(len(FEATURES), dtype=bool))
     top = c.stack().sort_values(ascending=False).iloc[::2].head(3)
     print("Top |corr| pairs:", [(a, b, round(v, 3)) for (a, b), v in top.items()])

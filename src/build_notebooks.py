@@ -234,7 +234,7 @@ plt.xlabel("price at T2, $"); plt.legend(frameon=False); plt.show()"""),
 These charts show 1-year European call and put values as one input changes. My lines use the paper's Table 2 inputs.
 Every curve moves in the same direction as mine, but the levels differ by \\$1-2 on average. The parity gap
 C - P does not depend on volatility, so it tests the paper's rate and dividend settings directly: at the Table 2
-inputs it should be \\$3.32, but Figures 3, 4 and 6 show about \\$5.9 and Figure 5 shows \\$2.92. The four charts
+inputs it should be \\$3.32, but Figures 3, 4 and 6 show about \\$5.9, and Figure 5 shows \\$2.92 at r = 0.1\\% (where it should be \\$3.24). The four charts
 therefore used different, unstated settings, so the exact convention cannot be recovered from the paper.
 """),
         code("""res["comparison_summary"].round(3)"""),

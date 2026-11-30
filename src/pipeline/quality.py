@@ -40,7 +40,7 @@ SPLIT = (0.70, 0.15, 0.15)
 # Longest run of identical consecutive values that is normal for each daily-updated
 # feature, in trading days. A longer run means the source stopped updating. Features built
 # from dividends, monthly macro releases or the policy rate are left out: their values can
-# legitimately repeat for months (JPM paid an unchanged $0.90 dividend through 2020-21),
+# legitimately repeat for months (the trailing dividend sat at $4.00 from July 2022 to October 2023),
 # so for dividends I check the payment dates instead.
 MAX_FLAT = {
     "ret_1d": 2, "rv_21": 2, "rv_63": 2, "rv_252": 2, "park_21": 2, "volume_ratio_21": 2, "vix": 3,

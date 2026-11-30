@@ -244,7 +244,7 @@ perfectly correlated with each other. Both are noted for the feature-selection s
 
 % =====================================================================
 \section{Addendum (added in Week 3): data quality and feature stability}\label{sec:addendum}
-My supervisor suggested two extensions to this week's work. Both are in \code{src/pipeline/quality.py}, which reads
+In Week~3 I extended this week's work in two ways. Both are in \code{src/pipeline/quality.py}, which reads
 the finished dataset without changing it and writes to \code{data/processed/quality/}.
 
 \subsection{Data-quality rules}
@@ -270,8 +270,8 @@ Consistency & \code{div\_yield} $=$ \code{div\_ttm} / close; \code{rate\_mom\_21
 \end{tabularx}
 \end{table}
 
-\noindent The first version of the staleness rule flagged the trailing dividend, which stayed at \$3.60 for 316 trading
-days. That is real: JPM paid an unchanged \$0.90 quarterly dividend through 2020--21. A repeated value is normal for
+\noindent The first version of the staleness rule flagged the trailing dividend, which stayed at \$4.00 for 316 trading
+days (July 2022 to October 2023). That is real: JPM paid an unchanged \$1.00 quarterly dividend over that period. A repeated value is normal for
 dividends and monthly data, so for those I check that new payments keep arriving rather than that the value changes.
 
 \subsection{Feature stability}
@@ -285,7 +285,7 @@ stable, 0.10--0.25 moderate shift, above 0.25 large shift.
 \centering
 \includegraphics[width=0.9\linewidth]{fig6_feature_stability.png}
 \caption{PSI of each feature between the training and test periods, as built (orange) and after ranking each value
-within the past year (blue). Data check: daily returns and the volume ratio are stable; levels such as interest rates
+within the past year (blue). Data check: the volume ratio is stable and daily returns shift only moderately; levels such as interest rates
 and dividends shift the most, as expected after the 2022--23 rate rises.}
 \label{fig:stability}
 \end{figure}

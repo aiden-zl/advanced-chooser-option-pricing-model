@@ -62,7 +62,7 @@ The project brief sets three tasks for Week~3:
 \end{enumerate}
 Deliverables: the BSM model code (Jupyter notebook \code{week3\_bsm\_model.ipynb}), a validation notebook
 (\code{week3\_validation.ipynb}) and a parameter configuration file (\code{config/bsm\_params.toml}). I also try many
-combinations of inputs, as my supervisor asked, and close two items left open in Week~1: pricing with both the
+combinations of inputs, and close two items left open in Week~1: pricing with both the
 paper's inputs and my own, and checking the effect of the paper's 0.15\% interest rate.
 
 % =====================================================================
@@ -161,8 +161,9 @@ plain sampling.
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{fig1_mc_convergence.png}
-\caption{Simulated chooser value against the number of paths. Data check: every 95\% interval contains the closed-form
-price, and the intervals narrow as paths are added.}
+\caption{Simulated chooser value against the number of paths. Data check: 12 of the 14 95\% intervals contain the
+closed-form price (about what chance predicts), every estimate is within 3 standard errors of it, and the intervals
+narrow as paths are added.}
 \label{fig:conv}
 \end{figure}
 
@@ -208,7 +209,8 @@ dividend yield.}
 
 The difference between the call and the put, $C - P = S_0e^{-qT} - Ke^{-rT}$, does not depend on volatility, so it
 tests the rate and dividend settings directly. At the Table~2 inputs it should be \wParModel{}. The paper's charts
-show \wParThree{} (Figure~3), \wParFour{} (Figure~4), \wParSix{} (Figure~6) and \wParFive{} (Figure~5). No single
+show \wParThree{} (Figure~3), \wParFour{} (Figure~4) and \wParSix{} (Figure~6). Figure~5 shows \wParFive{} at
+$r = 0.1\%$, its point nearest 0.15\%, where my model gives \wParModelFive{}. No single
 setting gives all four, so each chart used different, unstated inputs, and the exact settings cannot be recovered
 from the paper. I record this as a limitation of the paper rather than of the model.
 

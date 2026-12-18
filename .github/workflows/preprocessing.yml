@@ -1,7 +1,8 @@
 name: Data and model pipeline
 
 # Rebuilds the cleaned feature dataset from the committed raw files (Week 2), reprices
-# the chooser option and re-runs its validation (Week 3), and runs the offline tests. Needs no API keys: raw data are immutable and committed, so a
+# the chooser option and re-runs its validation (Week 3), rescores the BSM baseline against the
+# synthetic chooser benchmark (Week 4, from the committed implied-volatility table), and runs the offline tests. Needs no API keys: raw data are immutable and committed, so a
 # scheduled run proves the pipeline still reproduces the committed dataset exactly.
 on:
   schedule:
@@ -9,7 +10,7 @@ on:
   workflow_dispatch: {}
   push:
     branches: [main]
-    paths: ["src/**", "data/raw/**", "data/reference/**", "config/**", "tests/**", "requirements.txt", ".github/workflows/preprocessing.yml"]
+    paths: ["src/**", "data/raw/**", "data/reference/**", "data/processed/week4/option_iv.csv", "config/**", "tests/**", "requirements.txt", ".github/workflows/preprocessing.yml"]
 
 permissions:
   contents: read
@@ -37,6 +38,9 @@ jobs:
 
       - name: Week 3 chooser model and validation (18 checks)
         run: python -m src.week3_run --check
+
+      - name: Week 4 synthetic chooser benchmark and BSM error metrics
+        run: python -m src.week4_run --check
 
       - name: Offline tests (look-ahead, anchors, model checks)
         run: python -m pytest -q

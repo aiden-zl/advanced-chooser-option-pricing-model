@@ -1,0 +1,103 @@
+{
+  "parity": {
+    "indicated": {
+      "pairs": 8230,
+      "median_gap": 0.008687500000000015,
+      "median_abs_gap": 0.012338999999999989
+    },
+    "implied": {
+      "pairs": 8230,
+      "median_gap": 0.0005469999999999919,
+      "median_abs_gap": 0.006476499999999996
+    },
+    "implied_out_of_sample": {
+      "pairs": 2262,
+      "median_gap": -0.0006530000000000147,
+      "median_abs_gap": 0.011346999999999982
+    },
+    "carry_minus_indicated_median": -0.004938700000000001,
+    "pairs": 8230,
+    "median_gap": 0.0005469999999999919
+  },
+  "timing": {
+    "chooser_loop_per_1k": 0.13855174998752773,
+    "chooser_vector_per_1k": 0.0001041687501128763,
+    "iv_european_per_1k": 0.0009766312496503815,
+    "american_crr150_per_1k": 0.030548754200572147,
+    "monte_carlo_1M_paths": 0.019938040990382433
+  },
+  "vega": {
+    "vega_mean": 183.72467540986628,
+    "r2_vega_times_vol_gap": 0.8614703906026738,
+    "smile_term_part_mean": -1.5650271133533322
+  },
+  "robust": {
+    "dropped": 5,
+    "dates": "9 Apr 2025, 11 Apr 2025, 31 Oct 2025, 9 Apr 2026, 15 Sep 2026",
+    "mae": {
+      "AllC": 5.518232926447396,
+      "AllF": 1.5810187026088596,
+      "HiC": 7.694613585790059,
+      "HiF": 2.3153780222337925,
+      "AprC": 4.747143243530054,
+      "AprF": 2.417820346975845
+    }
+  },
+  "checks": [
+    {
+      "check": "Benchmark exists on at least 90% of trading days",
+      "passed": true,
+      "detail": "484 of 500 days (96.8%)"
+    },
+    {
+      "check": "Leg-wise chooser equals Week 3 closed form with flat inputs",
+      "passed": true,
+      "detail": "29.129924"
+    },
+    {
+      "check": "Implied-vol solver recovers the input volatility",
+      "passed": true,
+      "detail": "max error 6.1e-11"
+    },
+    {
+      "check": "Binomial American put matches the textbook value (Hull: 4.28)",
+      "passed": true,
+      "detail": "4.284"
+    },
+    {
+      "check": "Benchmark inside the no-arbitrage bounds max(C, P) <= V <= C + P",
+      "passed": true,
+      "detail": "100.0% of 484 days"
+    },
+    {
+      "check": "Total variance rises with maturity (6m to 1y at the money) on >= 95% of days",
+      "passed": true,
+      "detail": "100.0% of 483 days"
+    },
+    {
+      "check": "Implied volatilities in a sane range (5%-150%)",
+      "passed": true,
+      "detail": "100.00% of 83379 inside"
+    },
+    {
+      "check": "Call and put IVs agree on pairs not used to fit the carry (median gap < 0.5 vol point)",
+      "passed": true,
+      "detail": "+0.87 -> -0.07 vol points over 2262 pairs"
+    },
+    {
+      "check": "Market-implied carry close to the indicated dividend yield (median within 1%)",
+      "passed": true,
+      "detail": "median difference -0.49%"
+    },
+    {
+      "check": "Early-exercise premium small for the options used (median < $0.05)",
+      "passed": true,
+      "detail": "median $0.010, mean $0.101"
+    },
+    {
+      "check": "Vega x vol gap explains most of the HV-252 error (R^2 > 0.8)",
+      "passed": true,
+      "detail": "R^2 = 0.861"
+    }
+  ]
+}

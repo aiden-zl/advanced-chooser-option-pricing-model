@@ -57,3 +57,28 @@ strike = { start = 50.0, stop = 445.0, step = 5.0 }
 rate = { start = 0.001, stop = 0.080, step = 0.001 }
 div_yield = { start = 0.001, stop = 0.080, step = 0.001 }
 choice_date = { start = 0.0, stop = 1.0, step = 0.01 }
+
+[benchmark]
+# Week 4: synthetic chooser benchmark built from listed JPM options (2024-12-18 to 2026-12-16).
+# No chooser trades on an exchange, so its market price is built from its two legs:
+# V = C(K, T2) + e^{-q tau} P(K*, T1), each leg priced at the implied volatility that
+# listed JPM options show for its strike and expiry.
+eval_start = "2024-12-18"
+eval_end = "2026-12-16"
+moneyness = 0.9573          # K / S on each day, the paper's 150 / 156.70 (main contract)
+alt_moneyness = 1.0         # at the money (robustness check)
+choice_date = 0.5           # T1, years from each valuation date
+expiry = 1.0                # T2
+# Historical-volatility models scored against the benchmark (Week 2 feature names), plus
+# the paper's fixed 28.2% and a single at-the-money 1-year implied volatility.
+hv_sources = ["rv_21", "rv_63", "rv_252", "park_21"]
+paper_sigma = 0.282
+# Listed-option filters before reading implied volatility
+min_days = 30               # days to expiry
+min_price = 0.20            # dollars
+min_trades = 1              # trades that day (long-dated options often trade once a day or less)
+put_max_moneyness = 1.02    # use puts with K <= 1.02 S and calls with K >= 0.97 S (near or out of the money)
+call_min_moneyness = 0.97
+max_strike_gap = 5.0        # allow flat extrapolation of the smile by at most one $5 strike
+high_vol_vix = 25.0         # VIX level that marks a high-volatility day
+stress_window = ["2025-04-02", "2025-04-30"]   # tariff announcement sell-off

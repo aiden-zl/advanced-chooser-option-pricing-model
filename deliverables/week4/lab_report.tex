@@ -1,0 +1,491 @@
+\documentclass[11pt]{article}
+
+% ---------- Packages (same preamble as Weeks 1-3) ----------
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{booktabs,tabularx,array}
+\usepackage{graphicx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{codebg}{HTML}{F4F3EF}
+\lstset{basicstyle=\ttfamily\footnotesize, backgroundcolor=\color{codebg},
+        frame=none, xleftmargin=6pt, xrightmargin=6pt, aboveskip=6pt, belowskip=6pt,
+        columns=fullflexible, keepspaces=true, breaklines=true}
+\setlist{itemsep=2pt, topsep=4pt}
+\graphicspath{{figures/}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{#1}}
+\input{week4_numbers.tex}
+
+% ---------- Title ----------
+\title{\textbf{How Accurate Is the BSM Chooser Model? A Synthetic Market Benchmark for JPMorgan}\\[4pt]
+\large Week 4 Lab Report: Baseline Model Performance Evaluation}
+\author{Aiden Leong\\[2pt]
+\small Goldman Sachs Online Internship, Quantitative Research \& Trading\\
+\small Supervisor: Tyler Chan\\
+\small \url{https://github.com/aiden-zl/advanced-chooser-option-pricing-model}}
+\date{19 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+No chooser option trades on an exchange, so to test the BSM chooser model against the market I build a synthetic
+market price from listed JPMorgan calls and puts. The chooser equals a 1-year call plus a scaled 6-month put; I price
+each leg at the market's implied volatility, read from \fListedN{} listed-option trades on \fDays{} days between
+December 2024 and December 2026. Against this benchmark, the paper's method (BSM with 252-day historical volatility)
+misses by \fMAEC{} on average (RMSE \fRMSEC{}, \fMAPEC{} of the price) and underprices by \fBiasC{}; shorter
+historical windows are worse (\$11--12). Using one market implied volatility instead cuts the error to \fMAEF{}.
+Vega times the gap between historical and implied volatility explains $R^2 = \fVegaRsq{}$ of the baseline's error.
+The baseline underprices on every day with VIX above 25 (MAE \fRegCMAE{}), and in the April 2025 sell-off a 21-day
+window overprices by \$27. These numbers are the benchmark the Weeks~5--6 models must beat.
+\end{abstract}
+
+% =====================================================================
+\section{Objective}
+The project brief sets three tasks for Week~4:
+\begin{enumerate}
+  \item \textbf{Error metrics:} compute the mean absolute error (MAE) and root mean squared error (RMSE) between
+        the model's prices and actual market prices.
+  \item \textbf{Limitation analysis:} find where the model fails, in high-volatility periods and around news
+        (sentiment).
+  \item \textbf{Benchmark:} document the BSM model's performance as the baseline that the machine-learning models of
+        Weeks~5--6 must beat.
+\end{enumerate}
+Deliverables:
+\begin{itemize}
+  \item this validation report with the error metrics;
+  \item a separate benchmark document, \code{benchmark\_documentation.pdf};
+  \item optimized, commented BSM code in \code{src/models/pricing.py}.
+\end{itemize}
+
+\paragraph{What ``actual price'' means here.} No chooser option trades on an exchange: choosers are traded privately
+between banks and funds, so there is no chooser price to download from CME, CBOE or anywhere else. Following my
+supervisor's guidance, I \emph{build} the market price of the chooser myself from things that do trade: listed JPM
+calls and puts. Section~\ref{sec:bench} explains how. I also score the BSM model directly against those listed
+options, since their prices are real transactions.
+
+% =====================================================================
+\section{Background}
+\subsection{A chooser is a call plus a put}\label{sec:bench}
+From Week~3, a chooser with strike $K$, choice date $T_1$ and expiry $T_2$ is worth
+\begin{equation}
+  V_0 \;=\; C\bigl(K,\,T_2\bigr) \;+\; e^{-q\tau}\, P\bigl(K^*,\,T_1\bigr),\qquad
+  K^* = K e^{-(f-q)\tau},\quad \tau = T_2 - T_1,
+  \label{eq:chooser}
+\end{equation}
+where $C$ and $P$ are European call and put prices, $q$ is the dividend yield and $f$ is the interest rate between
+$T_1$ and $T_2$ (with a flat rate, $f = r$ and this is Rubinstein's formula~\cite{rubinstein1991}). The derivation uses
+only put--call parity at $T_1$, which holds whatever model drives the stock. So if I put \emph{market} prices for the
+call and the put into~\eqref{eq:chooser}, the result is the \emph{market} price of the chooser. That is the synthetic
+benchmark.
+
+\subsection{Reading prices through implied volatility}
+The exact call and put in~\eqref{eq:chooser} are not listed: listed options have fixed strikes (every \$5) and fixed
+expiry dates, while my chooser needs a 1-year call at $K$ and a 6-month put at $K^*$ on every day. The standard way to
+fill the gaps is through \emph{implied volatility} (IV): for each listed option I find the volatility that makes the
+BSM formula return its market price, interpolate those volatilities to the strike and maturity I need, and convert
+back to a price. IV is only a way of quoting a market price; using it does not assume BSM is right.
+
+\subsection{Historical against implied volatility}
+The paper~\cite{huang2021} prices the chooser with one \emph{historical} volatility (HV), measured from past price
+moves. Implied volatility is the market's forward-looking view, read from option prices. The two differ for three
+reasons, each of which becomes a source of error for the BSM baseline:
+\begin{itemize}
+  \item \textbf{Timing:} HV looks back over a window, so it reacts late when markets change.
+  \item \textbf{Risk premium:} option buyers usually pay for protection, so IV tends to sit above later realised
+        volatility.
+  \item \textbf{Smile and term structure:} the market uses a different IV for each strike and expiry; BSM uses one.
+\end{itemize}
+
+% =====================================================================
+\section{Data and methods}
+\subsection{Data}
+Free historical option data reaches back only about two years, so Week~4 is scored from \fStart{} to \fEnd{}, not
+on the 2021 date the paper used. The Week~2 dataset (2018--2024) is unchanged; I rebuild the same features for the new
+window from fresh downloads.
+
+\begin{table}[H]
+\centering\small
+\caption{Week 4 data. Raw stock, rate and news files are committed under \code{data/raw/week4/}.}
+\label{tab:data}
+\begin{tabularx}{\linewidth}{@{}l L l@{}}
+\toprule
+Source & What & Use \\
+\midrule
+Massive (formerly Polygon.io), free tier & Daily trade bars of \fContracts{} listed JPM options (30 monthly expiries, strikes near the money) & Implied volatility, listed-option errors \\
+Yahoo Finance & JPM daily prices and dividends, VIX, 2023--2026 & Spot, HV, dividend yield, regimes \\
+FRED & 3-month, 6-month and 1-year Treasury yields & Interest rates \\
+GDELT & Daily news tone for ``JPMorgan'' & Sentiment analysis \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+I downloaded only the contracts the benchmark needs: on each day, the two monthly expiries either side of 6 months
+and of 12 months, and strikes from 0.93 to 1.02 times the stock price (863 contracts). Long-dated options do not trade
+every day, so this first pass left some days without a benchmark, most of them in the April 2025 sell-off. A second
+pass added 358 contracts for exactly those days (more expiries, and only strikes within \$5 of what each day needs),
+April 2025 first. Of the 1,221 contracts requested, \fContracts{} traded in the window. The download took about
+five hours at the free tier's five requests a minute. The raw option bars stay on my computer (the free tier is for
+personal use and the repository is public); the repository holds the implied volatilities and everything derived from
+them.
+
+\paragraph{Cleaning.} I keep an option-day only if it has at least 30 days to expiry, a price of at least
+\$0.20 and at least one trade that day (long-dated options often trade only once a day), and only the near- or out-of-the-money side (puts up to 1.02 times spot,
+calls from 0.97 times spot), which trades most. That leaves \fOptRows{} option-days with an implied volatility.
+
+\subsection{Implied volatility}
+Listed JPM options are American: they can be exercised early, which makes them worth slightly more than the European
+options in~\eqref{eq:chooser}. I remove that early-exercise premium: I price the option on a binomial
+tree~\cite{crr1979} with and without early exercise, subtract the difference from the market price, invert the
+European BSM formula, and repeat until it settles. (Commercial databases such as OptionMetrics~\cite{ivydb} instead
+solve for the volatility directly on a much finer tree with discrete dividends; my shortcut is accurate for the
+near- and out-of-the-money options I use, where the premium is small.)
+
+\paragraph{Dividends.} At first, calls showed implied volatilities \fParityGapBefore{} vol points higher than puts at
+the same strike and expiry, which put--call parity says cannot happen if the inputs are right. The cause was the
+dividend input: the market's forward price differed slightly from the one implied by Treasury yields and JPM's
+declared dividend. I therefore read the dividend yield the market implies from matched call--put pairs each day
+(median \fCarryDiff{} relative to the declared yield). To test the fix fairly I look only at call--put pairs that
+were \emph{not} used to estimate the yield: their median gap is now \fParityGapOOS{} vol points over \fParityPairsOOS{}
+pairs.
+
+\subsection{From listed options to the benchmark}
+On each day I build two smiles (IV against strike) for the expiries either side of the target maturity, interpolate
+each to the target strike, and join them linearly in total variance $\sigma^2 T$, the standard way to interpolate
+across maturities~\cite{gatheral}. Within each smile I interpolate linearly in strike and extend flat by at most \$5
+beyond the last traded strike. If the nearest expiry has no trade close enough to the strike that day, I step out to
+the next expiry (up to 0.35 years below and 0.6 years above the target), and if none qualifies the day has no
+benchmark. This gives the call leg's IV at $(K, 1\text{ year})$ and the put leg's IV at
+$(K^*, 6\text{ months})$, and~\eqref{eq:chooser} gives the benchmark price.
+
+\paragraph{The contract.} The paper's chooser had $K = \$150$ with JPM at \$156.70, so its strike was 0.957 times the
+stock price. JPM traded between about \$200 and \$330 in 2025--26, so a literal \$150 strike would be a different,
+deep-in-the-money contract. I keep the paper's \emph{shape} instead: on every day a fresh chooser with
+$K = 0.957\,S$, $T_1 = 6$ months and $T_2 = 1$ year. An at-the-money version ($K = S$) is a robustness check.
+
+\subsection{Models scored}
+Every model prices the same chooser with~\eqref{eq:chooser}, the same rates and the same dividend yield; only the
+volatility differs, and each uses one volatility for both legs, as BSM does:
+\begin{itemize}
+  \item HV over 21, 63 and 252 trading days, and the Parkinson 21-day estimator (from Week~2). The 252-day HV is the
+        paper's method.
+  \item The paper's fixed 28.2\%.
+  \item A single 1-year at-the-money implied volatility: the best a one-volatility BSM model can do, which isolates
+        the cost of ignoring the smile and term structure.
+\end{itemize}
+
+\subsection{Error metrics}
+For each day $t$ with error $e_t = V^{\text{model}}_t - V^{\text{bench}}_t$:
+\[
+  \text{MAE} = \frac1n\sum_t |e_t|,\qquad \text{RMSE} = \sqrt{\frac1n\sum_t e_t^2},\qquad
+  \text{bias} = \frac1n\sum_t e_t,\qquad \text{MAPE} = \frac1n\sum_t \frac{|e_t|}{V^{\text{bench}}_t}.
+\]
+RMSE punishes large misses more than MAE does; a positive bias means the model overprices. All models are scored on
+the same days.
+
+\paragraph{Limitation analysis.} I split the errors by market regime (VIX above or below 25, and the April 2025 tariff
+sell-off) and by news sentiment (terciles of GDELT's 5-day average tone for JPMorgan, using only news published
+before each day).
+
+\subsection{Optimized code}
+Week~3's code priced one chooser at a time. The new module \code{src/models/pricing.py} works on whole arrays:
+European prices and vega, a safeguarded Newton solver for implied volatility, a vectorized binomial tree for American
+options, and the chooser with a separate volatility and rate for each leg. Tests check it against the Week~3 code,
+against direct numerical integration, and against Hull's textbook American put~\cite{hull}.
+
+% =====================================================================
+\section{Results}
+\subsection{The benchmark}
+The benchmark exists on \fDays{} of the 500 trading days from \fStart{} to \fEnd{}. It averages \fBenchMean{} and
+ranges from \fBenchMin{} to \fBenchMax{}; the chooser costs about a fifth of the stock price because it pays off
+whichever way JPM moves. All \fChecks{} validation checks pass (Table~\ref{tab:checks} in the appendix): the benchmark
+always lies between its no-arbitrage bounds $\max(C,P)$ and $C+P$, implied total variance rises with maturity on
+every day, and the leg-wise formula reproduces the Week~3 price exactly when both legs share one volatility.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig1_benchmark_vs_bsm.png}
+\caption{The synthetic benchmark (black) against BSM with the paper's 252-day HV (orange) and a 21-day HV (green).
+Data check: the HV-252 line tracks the benchmark in 2025 and sits about \$5--10 below it from February 2026, when
+252-day HV fell to about 21\% while implied volatility stayed near 26\%; the 21-day line jumps to about \$90 in April
+2025. Gaps are days without a benchmark.}
+\label{fig:prices}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig2_implied_vs_historical_vol.png}
+\caption{Implied and historical volatility. Data check: over the scored days the 1-year ATM IV averages \fIVmean{}
+against \fHVmean{} for 252-day HV. In April 2025 both move on 3 April; the 1-year IV peaks at about 35\% on 8 April,
+while 21-day HV keeps climbing to about 55\% on 11 April and stays there for a month.}
+\label{fig:vols}
+\end{figure}
+
+\subsection{Error metrics}
+Table~\ref{tab:errors} scores every volatility input against the benchmark on the same \fErrDays{} days.
+
+\begin{table}[H]
+\centering\small
+\caption{BSM errors against the synthetic benchmark, main contract ($K = 0.957\,S$). Error = model minus benchmark,
+in dollars; MAPE is relative to the benchmark.}
+\label{tab:errors}
+\begin{tabularx}{\linewidth}{@{}L r r r r r@{}}
+\toprule
+Volatility input & Days & MAE & RMSE & Bias & MAPE \\
+\midrule
+\fErrorRows
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig3_error_by_model.png}
+\caption{MAE and RMSE by volatility input. Data check: the bars match Table~\ref{tab:errors}; RMSE is above MAE for
+every model, most for HV~21 days, whose errors include the largest single misses.}
+\label{fig:errors}
+\end{figure}
+
+Four results stand out:
+\begin{itemize}
+  \item \textbf{The paper's method} (BSM with 252-day HV) misses by \fMAEC{} on average (\fMAPEC{} of the price) and
+        underprices, with a bias of \fBiasC{}.
+  \item \textbf{Shorter windows are worse,} not better: 21- and 63-day HV and the Parkinson estimator miss by \$11--12.
+        They react to the latest month's moves, which are a poor guide to the next year.
+  \item \textbf{The paper's fixed 28.2\%} scores \fMAEE{}, better than any HV. This is a coincidence of level: 28.2\%
+        happens to sit near the volatility the market charges for this strike. On the at-the-money contract, where
+        the smile matters less, it falls back to \fMAEatmE{} (Table~\ref{tab:atm}).
+  \item \textbf{One market volatility} (the 1-year ATM IV) cuts the error to \fMAEF{}. What is left is the smile: it
+        still underprices by \fBiasF{}, because the market charges a higher volatility for the put leg's lower
+        strike (Figure~\ref{fig:smile}). On the at-the-money contract its bias is almost zero.
+\end{itemize}
+
+\paragraph{Where the HV-252 error comes from.} The two effects add up. The 1-year IV averaged about 1.1 vol points
+above 252-day HV, and the chooser's vega is \fVega{} per vol point, so the level gap costs about \$2.0. The smile adds
+about \$1.6 (the 1-year ATM IV model's bias). Together that is about \$3.6, close to the \fBiasC{} bias. Day by day,
+vega times the volatility gap explains $R^2 = \fVegaRsq{}$ of the HV-252 error (Figure~\ref{fig:vega}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig5_error_vs_vol_gap.png}
+\caption{Daily HV-252 error against the gap between HV and implied volatility. Data check: the points follow the
+dashed line (vega times the gap) with $R^2 = \fVegaRsq{}$ and sit about \$1--2 below it, which is the smile cost. The
+two isolated points far below the line are days where one benchmark leg came from a stale trade (Section~\ref{sec:limits}).}
+\label{fig:vega}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Robustness: the same models on an at-the-money chooser ($K = S$).}
+\label{tab:atm}
+\begin{tabularx}{\linewidth}{@{}L r r r r r@{}}
+\toprule
+Volatility input & Days & MAE & RMSE & Bias & MAPE \\
+\midrule
+\fErrorRowsATM
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Limitations: high volatility and news}
+Table~\ref{tab:regimes} and Figure~\ref{fig:regimes} split the errors by market regime and news tone.
+
+\begin{table}[H]
+\centering\small
+\caption{MAE by regime (dollars). The last column is the bias of the paper's HV-252 model. News-tone thirds use
+GDELT's 5-day average tone for JPMorgan, known the day before.}
+\label{tab:regimes}
+\begin{tabularx}{\linewidth}{@{}L r r r r r r@{}}
+\toprule
+Regime & Days & HV 252 & HV 21 & Fixed 28.2\% & ATM IV & HV 252 bias \\
+\midrule
+\fRegimeRows
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig4_error_by_regime.png}
+\caption{MAE by regime for three volatility inputs. Data check: the bars match Table~\ref{tab:regimes}; HV~21 is the
+worst everywhere and worst of all in April 2025 (\$27), while the 1-year ATM IV stays below \$3.50 in every group.}
+\label{fig:regimes}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{High volatility (VIX above 25):} the HV-252 error rises from \fRegBMAE{} to \fRegCMAE{}, and its bias
+        equals minus its MAE: on every one of the \fRegCN{} high-VIX days the paper's method \emph{underprices}. The
+        market raises its volatility at once, while a 252-day window moves only a little.
+  \item \textbf{The April 2025 sell-off} is the clearest case. 252-day HV barely moved (25\% to 29\%); 21-day HV jumped
+        to 55\%. So the long window underprices (bias \fRegDMAE{} below the benchmark on average) and the short window
+        overprices by \$27, because it assumes a month of crash-level moves will last a year. The market's 1-year IV
+        rose only to about 35\% and was back near 29\% within two weeks.
+  \item \textbf{News tone:} the HV-252 error is \fRegEMAE{} in the most negative third of days and \fRegGMAE{} in the
+        most positive third. This is an association, not proof that news causes the error: errors persist for weeks
+        (they follow the slow-moving volatility gap), so the 161 days in each group are far from 161 independent
+        observations.
+\end{itemize}
+
+\subsection{Errors on listed options}
+Table~\ref{tab:listed} scores BSM with 252-day HV directly against the \fListedN{} closing trades of listed JPM
+options (European formula, early-exercise premium removed from the market price).
+
+\begin{table}[H]
+\centering\small
+\caption{BSM (252-day HV) against listed JPM option trades, per option. Rows group by side, time to expiry, and
+strike/spot. Mean IV is the average implied volatility of the options in the row.}
+\label{tab:listed}
+\begin{tabularx}{\linewidth}{@{}L r r r r r@{}}
+\toprule
+Group & Options & MAE & RMSE & Bias & Mean IV \\
+\midrule
+\fListedRows
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig7_listed_option_errors.png}
+\caption{Listed-option errors by strike and by time to expiry. Data check: the bias is most negative for low-strike
+puts (strike below 0.95 spot, mean IV 31\%) and turns slightly positive for high-strike calls (mean IV 25\%), which
+is the smile; MAE grows with time to expiry because longer options have more vega.}
+\label{fig:listed}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig6_iv_smile.png}
+\caption{Implied volatility against strike for the expiry nearest 6 months, on the calmest and the most stressed
+scored day. Data check: on both days IV falls as the strike rises; in April 2025 the whole curve is 10--15 points
+higher. BSM uses one flat line.}
+\label{fig:smile}
+\end{figure}
+
+\subsection{Optimized code}
+\begin{table}[H]
+\centering\small
+\caption{Run times on my laptop (Apple silicon, single core).}
+\label{tab:timing}
+\begin{tabularx}{0.75\linewidth}{@{}L r@{}}
+\toprule
+Task & Time \\
+\midrule
+\fTimingRows
+\bottomrule
+\end{tabularx}
+\end{table}
+The vectorized chooser is about \fSpeedup{} times faster than calling the Week~3 function in a loop, which makes it
+cheap to price every day and every model at once. The whole Week~4 analysis runs in under a minute from the committed
+implied-volatility table.
+
+% =====================================================================
+\section{Discussion}\label{sec:limits}
+\paragraph{Why the baseline fails.} Almost all of the BSM error is a volatility error. Given the market's volatility,
+the BSM formula itself is fine: with one 1-year ATM IV it is within \fMAEF{} of the benchmark, and on the
+at-the-money contract within \fMAEatmF{}. The baseline goes wrong in choosing $\sigma$:
+\begin{enumerate}
+  \item \textbf{Historical volatility is backward-looking.} It lags when markets change, and then lingers (the 63-day
+        HV stayed near 38\% for three months after April 2025, long after the market had calmed).
+  \item \textbf{The volatility risk premium.} Options usually cost more than past volatility would justify, so any HV
+        model tends to underprice.
+  \item \textbf{One volatility for two legs.} The chooser's put leg is struck below the stock price and its call leg
+        has a different maturity; the market charges a different volatility for each. A single $\sigma$ cannot match
+        both.
+\end{enumerate}
+These match the classic findings on S\&P~500 options~\cite{bakshi1997}: BSM's largest errors come from the smile and
+from volatility that changes over time.
+
+\paragraph{Limitations of the benchmark.}
+\begin{itemize}
+  \item \textbf{Stale trades.} I use the last trade of the day, and a long-dated option may last have traded hours
+        before the close. On 9 April 2025 JPM rose about 8\%, and puts that traded earlier in the day look expensive
+        against the closing price. On \fRobDrop{} days (\fRobDates) even the 1-year ATM IV model misses by more than
+        \$5, which points to this problem. Without them the HV-252 MAE is \fRobAllC{} overall, \fRobHiC{} when VIX is
+        above 25 and \fRobAprC{} in April 2025, so the conclusions do not change. Bid--ask quotes at the close, which the
+        free data does not include, would fix this.
+  \item \textbf{Interpolation.} On most days the exact strikes and maturities are not traded, so the benchmark relies
+        on interpolating the smile and the term structure. The step-out to farther expiries adds error on quiet days.
+  \item \textbf{De-Americanization.} I remove the early-exercise premium with a binomial tree and a continuous
+        dividend yield; the median premium is only \$0.01, so this choice moves the benchmark very little.
+  \item \textbf{A synthetic price is not a traded price.} A dealer selling a real chooser would add a margin for
+        hedging costs and risk, so a real quote would sit somewhat above my benchmark.
+  \item \textbf{Window.} Free option data covers only two years, with one major stress episode (April 2025). The
+        high-volatility results rest on \fRegCN{} days.
+\end{itemize}
+
+% =====================================================================
+\section{Conclusion and next steps}
+I built a synthetic market price for the paper's chooser on \fDays{} trading days from listed JPM options, and scored
+the BSM baseline against it. The paper's method (BSM with 252-day HV) misses by \fMAEC{} on average (RMSE \fRMSEC{},
+\fMAPEC{} of the price) and underprices, most of all when VIX is above 25. The error is mainly the gap between
+historical and implied volatility, with the smile adding the rest.
+
+\paragraph{Benchmark for Weeks 5--6.} A machine-learning model should beat these numbers on the same days:
+\begin{itemize}
+  \item to beat the paper's method: MAE below \fMAEC{} and RMSE below \fRMSEC{};
+  \item to beat the best single-volatility BSM: MAE below \fMAEF{} (this uses today's market IV, so it is a hard target
+        for a model that only sees historical data);
+  \item and to stay accurate when VIX is above 25, where HV-252 misses by \fRegCMAE{}.
+\end{itemize}
+The natural next step is to forecast the volatility the market will charge, using features from Week~2 (HV at
+several windows, VIX, rates, news tone) rather than pricing with past volatility directly.
+
+% =====================================================================
+\appendix
+\section{Reproducing these results}
+\begin{lstlisting}
+git clone https://github.com/aiden-zl/advanced-chooser-option-pricing-model
+cd advanced-chooser-option-pricing-model
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python -m src.week4_run          # benchmark, error metrics, checks (offline, from option_iv.csv)
+python -m src.week4_figures      # figures for this report
+python -m pytest -q              # all tests
+tectonic -X compile deliverables/week4/lab_report.tex
+# Rebuilding option_iv.csv from the raw option prices needs a free Massive API key:
+python -m src.pull_week4 --bars  # the 1,221 committed contracts (~5 hours at 5 requests per minute)
+python -m src.week4_run --build
+\end{lstlisting}
+
+\section{Validation checks}
+\begin{table}[H]
+\centering\small
+\caption{Checks run by \code{python -m src.week4\_run} (and by the test suite and the scheduled CI job).}
+\label{tab:checks}
+\begin{tabularx}{\linewidth}{@{}L l l@{}}
+\toprule
+Check & Result & \\
+\midrule
+\fCheckRows
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{thebibliography}{9}\small\raggedright
+\bibitem{huang2021} Z.~Huang, X.~Wang and W.~Wan. Exploration of JPMorgan chooser option pricing.
+  \emph{BCP Business \& Management}, 15:93--102, 2021.
+\bibitem{rubinstein1991} M.~Rubinstein. Options for the undecided. \emph{Risk}, 4(4), 1991.
+\bibitem{hull} J.~C.~Hull. \emph{Options, Futures, and Other Derivatives}. Pearson.
+\bibitem{crr1979} J.~C.~Cox, S.~A.~Ross and M.~Rubinstein. Option pricing: a simplified approach.
+  \emph{Journal of Financial Economics}, 7(3):229--263, 1979.
+\bibitem{gatheral} J.~Gatheral. \emph{The Volatility Surface: A Practitioner's Guide}. Wiley, 2006.
+\bibitem{ivydb} OptionMetrics. \emph{IvyDB US} product brochure, 2023.
+\bibitem{bakshi1997} G.~Bakshi, C.~Cao and Z.~Chen. Empirical performance of alternative option pricing models.
+  \emph{Journal of Finance}, 52(5):2003--2049, 1997.
+\bibitem{parkinson} M.~Parkinson. The extreme value method for estimating the variance of the rate of return.
+  \emph{Journal of Business}, 53(1):61--65, 1980.
+\end{thebibliography}
+
+\end{document}

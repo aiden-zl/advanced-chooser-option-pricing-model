@@ -1,0 +1,43 @@
+regime,model,label,n,MAE,RMSE,bias,MAPE,max_abs
+all days,rv_21,HV 21-day,483,12.0058,14.2383,-8.36137,0.223711,41.9984
+all days,rv_63,HV 63-day,483,10.9692,11.922,-6.52053,0.203919,21.3504
+all days,rv_252,HV 252-day (paper's method),483,5.55197,6.63098,-3.8442,0.0983877,14.4753
+all days,park_21,Parkinson 21-day,483,12.2883,13.3211,-10.9444,0.227088,25.4883
+all days,paper_sigma,Paper's fixed 28.2%,483,3.68698,4.21629,2.67173,0.0700167,11.5374
+all days,iv_atm_1y,Single 1-year ATM IV,483,1.65013,2.03414,-1.56503,0.03033,12.7361
+VIX <= 25,rv_21,HV 21-day,443,11.5997,13.5762,-9.4831,0.215944,41.9984
+VIX <= 25,rv_63,HV 63-day,443,11.111,12.0706,-6.64545,0.206978,21.3504
+VIX <= 25,rv_252,HV 252-day (paper's method),443,5.3525,6.44753,-3.49054,0.094789,14.4753
+VIX <= 25,park_21,Parkinson 21-day,443,12.4171,13.4307,-11.6637,0.229387,25.4883
+VIX <= 25,paper_sigma,Paper's fixed 28.2%,443,3.61688,4.0957,3.21349,0.0688376,8.47457
+VIX <= 25,iv_atm_1y,Single 1-year ATM IV,443,1.55699,1.85993,-1.47425,0.0286714,10.4983
+VIX > 25,rv_21,HV 21-day,40,16.5034,20.1663,4.06181,0.309733,39.4547
+VIX > 25,rv_63,HV 63-day,40,9.39844,10.1314,-5.13699,0.170037,18.0187
+VIX > 25,rv_252,HV 252-day (paper's method),40,7.76105,8.39893,-7.76105,0.138243,12.5358
+VIX > 25,park_21,Parkinson 21-day,40,10.8623,12.0401,-2.97848,0.20163,22.5623
+VIX > 25,paper_sigma,Paper's fixed 28.2%,40,4.46338,5.37381,-3.32829,0.0830753,11.5374
+VIX > 25,iv_atm_1y,Single 1-year ATM IV,40,2.68172,3.41328,-2.57039,0.0486994,12.7361
+April 2025 sell-off,rv_21,HV 21-day,18,27.3942,29.8023,27.3942,0.55529,39.4727
+April 2025 sell-off,rv_63,HV 63-day,18,7.49851,8.64623,5.55248,0.154536,14.1547
+April 2025 sell-off,rv_252,HV 252-day (paper's method),18,5.22227,6.33389,-5.22227,0.103038,11.2694
+April 2025 sell-off,park_21,Parkinson 21-day,18,14.2278,15.5739,10.5238,0.291108,22.5623
+April 2025 sell-off,paper_sigma,Paper's fixed 28.2%,18,5.46591,6.53867,-5.29862,0.107368,11.5374
+April 2025 sell-off,iv_atm_1y,Single 1-year ATM IV,18,3.22053,4.20536,-3.22053,0.0630702,12.7361
+news tone: most negative third,rv_21,HV 21-day,161,13.6146,15.9688,-7.05757,0.247757,41.9984
+news tone: most negative third,rv_63,HV 63-day,161,11.1817,12.0126,-7.12113,0.202814,19.9247
+news tone: most negative third,rv_252,HV 252-day (paper's method),161,6.52351,7.50296,-5.28049,0.113285,13.1601
+news tone: most negative third,park_21,Parkinson 21-day,161,12.6637,13.8087,-9.79396,0.229579,24.8808
+news tone: most negative third,paper_sigma,Paper's fixed 28.2%,161,3.59411,4.29453,1.582,0.0664128,11.5374
+news tone: most negative third,iv_atm_1y,Single 1-year ATM IV,161,1.93769,2.41849,-1.8295,0.0347659,12.7361
+news tone: middle third,rv_21,HV 21-day,161,12.4506,14.5473,-10.5975,0.229087,37.5239
+news tone: middle third,rv_63,HV 63-day,161,11.8525,12.7723,-5.84038,0.218394,21.3504
+news tone: middle third,rv_252,HV 252-day (paper's method),161,6.24478,7.26089,-3.93383,0.110074,14.4753
+news tone: middle third,park_21,Parkinson 21-day,161,13.2177,14.0629,-12.5205,0.242963,25.4883
+news tone: middle third,paper_sigma,Paper's fixed 28.2%,161,3.53613,3.9651,2.89166,0.0654395,7.14441
+news tone: middle third,iv_atm_1y,Single 1-year ATM IV,161,1.52853,1.89128,-1.39502,0.0275964,10.4983
+news tone: most positive third,rv_21,HV 21-day,161,9.95225,11.8979,-7.42905,0.19429,35.1265
+news tone: most positive third,rv_63,HV 63-day,161,9.87336,10.9071,-6.60006,0.190548,19.976
+news tone: most positive third,rv_252,HV 252-day (paper's method),161,3.88763,4.78486,-2.31829,0.0718046,12.4049
+news tone: most positive third,park_21,Parkinson 21-day,161,10.9837,11.9961,-10.5188,0.208723,20.5257
+news tone: most positive third,paper_sigma,Paper's fixed 28.2%,161,3.9307,4.37792,3.54152,0.0781979,8.75288
+news tone: most positive third,iv_atm_1y,Single 1-year ATM IV,161,1.48417,1.72832,-1.47055,0.0286278,5.7221

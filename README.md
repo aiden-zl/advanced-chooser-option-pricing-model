@@ -18,7 +18,7 @@ Each week ships source code (in this repo), figures and PDF reports under `deliv
 | 1 | Data source design & initial collection | [Data specification (PDF)](deliverables/week1/data_specification.pdf) · [Lab report (PDF)](deliverables/week1/lab_report.pdf) · [figures](deliverables/week1/figures) · raw dataset in [`data/raw/`](data/raw) |
 | 2 | Data preprocessing & feature engineering | [Feature documentation (PDF)](deliverables/week2/feature_documentation.pdf) · [Lab report (PDF)](deliverables/week2/lab_report.pdf) · [figures](deliverables/week2/figures) · cleaned dataset in [`data/processed/`](data/processed) (1,761 days × 22 features, CSV + Parquet) · [scheduled pipeline](.github/workflows/preprocessing.yml) · addendum (added in Week 3): data-quality rules and feature stability ([`src/pipeline/quality.py`](src/pipeline/quality.py)) |
 | 3 | Original BSM model replication | [Lab report (PDF)](deliverables/week3/lab_report.pdf) · [model notebook](notebooks/week3_bsm_model.ipynb) · [validation notebook](notebooks/week3_validation.ipynb) · [parameter config](config/bsm_params.toml) · [figures](deliverables/week3/figures) · results in [`data/processed/week3/`](data/processed/week3) |
-| 4 | Baseline model performance evaluation | [Lab report (PDF)](deliverables/week4/lab_report.pdf) · [Benchmark documentation (PDF)](deliverables/week4/benchmark_documentation.pdf) · [optimized pricing code](src/models/pricing.py) · [figures](deliverables/week4/figures) · results in [`data/processed/week4/`](data/processed/week4) |
+| 4 | Baseline model performance evaluation | [Lab report (PDF)](deliverables/week4/lab_report.pdf) · [Benchmark documentation (PDF)](deliverables/week4/benchmark_documentation.pdf) · [Supplement: benchmark uncertainty (PDF)](deliverables/week4/supplement.pdf) · [optimized pricing code](src/models/pricing.py) · [figures](deliverables/week4/figures) · results in [`data/processed/week4/`](data/processed/week4) |
 
 ## Quick start
 
@@ -40,6 +40,7 @@ python -m src.build_notebooks   # execute both notebooks, export HTML copies
 # Week 4: synthetic chooser benchmark and BSM error metrics (offline, no keys)
 python -m src.week4_run         # benchmark from the committed implied-vol table, MAE/RMSE, checks
 python -m src.week4_figures     # Week 4 figures
+python -m src.week4_supplement --figures  # Week 4 supplement: benchmark sensitivity + sentiment test (full run needs cached option bars)
 
 # Week 1: re-download raw data (needs API keys; overwrites the committed raw files)
 cp .env.example .env            # add free FRED and Alpha Vantage API keys

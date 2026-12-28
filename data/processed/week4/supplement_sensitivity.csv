@@ -1,0 +1,14 @@
+key,group,description,days,mae_iv_atm_1y,mae_paper_sigma,mae_rv_252,mae_rv_63,mae_rv_21,bias_rv_252,mae_rv_252_hivix,mae_rv_252_lovix,r2_vega,C1,C2,C3,C4,option_rows,base_same_days_rv_252,base_same_days_iv,shift_median_abs,shift_p95_abs,shift_mean
+base,Baseline,As in the report,483,1.65013,3.68698,5.55197,10.9692,12.0058,-3.8442,7.76105,5.3525,0.86147,True,True,True,True,83379,,,0,0,0
+vwap,Option prices,Day's average trade price instead of the last trade,483,1.70967,3.67365,5.54179,10.9431,11.9959,-3.83065,7.80633,5.33732,0.836805,True,True,True,True,83398,5.55197,1.65013,0.46795,2.18407,0.0527705
+minp010,Option prices,Keep options down to \$0.10 (report: \$0.20),483,1.65013,3.68698,5.55197,10.9692,12.0058,-3.8442,7.76104,5.3525,0.861471,True,True,True,True,84041,5.55197,1.65013,1.95932e-05,5.16635e-05,3.80259e-07
+minp050,Option prices,Drop options below \$0.50,483,1.65013,3.68698,5.55197,10.9692,12.0058,-3.8442,7.76104,5.3525,0.861471,True,True,True,True,81509,5.55197,1.65013,1.95932e-05,5.16635e-05,3.80259e-07
+trades3,Option prices,Require at least 3 trades that day (report: 1),348,1.63659,3.65833,5.18575,11.1915,11.572,-3.33609,7.90878,4.99304,0.871162,True,True,True,True,59388,5.28378,1.64467,0.250153,1.24631,0.0385988
+euro,Option prices,No early-exercise adjustment (treat listed options as European),483,1.48399,3.38028,5.85908,11.3209,12.3484,-4.32505,8.25148,5.64306,0.879593,True,True,True,True,83379,5.55197,1.65013,0.259042,0.60253,0.281742
+divdecl,Dividend,Declared dividend yield instead of the market-implied one,483,1.33818,4.14644,5.19371,10.6239,11.7673,-3.28717,7.29267,5.00418,0.886187,True,True,True,True,83379,5.55197,1.65013,1.09553,3.67831,-1.09732
+gap0,Smile,No extrapolation beyond the last traded strike (report: up to \$5),466,1.6647,3.65489,5.49138,11.0672,11.98,-3.72128,7.67636,5.30845,0.861231,True,True,True,True,83379,5.52344,1.64052,0,0,0.00141848
+gap10,Smile,Extrapolate up to \$10 beyond the last traded strike,494,1.65561,3.68033,5.58604,10.9271,12.1097,-3.9153,7.58026,5.39105,0.860256,True,True,True,True,83379,5.55197,1.65013,0,0,-0.00636079
+reach,Maturity,Tighter step-out: expiries at most 0.15y below / 0.3y above the target,267,1.67085,4.18656,4.61958,11.3114,13.0969,-2.34885,7.14275,4.34737,0.845426,True,True,True,True,83379,4.61958,1.67085,0,0,0
+linvol,Maturity,"Interpolate maturities linearly in volatility, not total variance",483,1.65929,3.70157,5.54665,10.9626,11.9934,-3.83476,7.79258,5.34386,0.860969,True,True,True,True,83379,5.55197,1.65013,0.0193912,0.105989,-0.00968476
+k093,Contract,Chooser strike 0.93 x spot (report: 0.957),470,2.48987,2.82529,5.62697,10.8808,11.7227,-4.48989,8.03954,5.43884,0.70697,True,True,True,False,83379,,,,,
+k100,Contract,Chooser strike = spot (at the money),499,0.552375,5.04871,5.25433,10.6919,12.062,-2.53254,6.4842,5.13243,0.983193,True,True,True,True,83379,,,,,

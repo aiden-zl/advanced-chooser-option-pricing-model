@@ -130,11 +130,22 @@ def implied_carry(df: pd.DataFrame, b: dict) -> np.ndarray:
     return np.clip(q, -0.05, 0.10)
 
 
-def build_option_table(cfg: dict | None = None) -> pd.DataFrame:
+def build_option_table(cfg: dict | None = None, write: bool = True, price: str = "close",
+                       american: bool = True, bars: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Listed option trades -> implied volatilities.
+
+    price     "close" (last trade of the day, the default) or "vwap" (volume-weighted
+              average trade price; used in the Week 4 supplement's sensitivity tests)
+    american  remove the early-exercise premium before inverting (default); False treats
+              listed prices as European (sensitivity test)
+    write     False returns the table without writing data/processed/week4/
+    """
     cfg = cfg or load_config()
     b = cfg["benchmark"]
     m = load_market()
-    df = load_bars(cfg)
+    df = (load_bars(cfg) if bars is None else bars).copy()
+    if price == "vwap":
+        df["close"] = df.vwap.where(df.vwap > 0, df.close)
     missing = df.attrs.get("contracts_missing", 0)
     df = df[(df.date >= b["eval_start"]) & (df.date <= b["eval_end"])].merge(
         m[["spot", "div_yield", "rv_252", "r_0.25", "r_0.5", "r_1.0"]], left_on="date", right_index=True)
@@ -149,11 +160,13 @@ def build_option_table(cfg: dict | None = None) -> pd.DataFrame:
     df = df[keep].reset_index(drop=True)
     t0 = time.perf_counter()
     # Pass 1: implied volatility with the indicated dividend yield
-    iv, eep = pricing.implied_vol_american(df.close, df.spot, df.strike, df.tenor, df.rate, df.div_yield, df.is_call)
+    solve = pricing.implied_vol_american if american else (
+        lambda *a: (pricing.implied_vol_european(*a), np.zeros(len(df))))
+    iv, eep = solve(df.close, df.spot, df.strike, df.tenor, df.rate, df.div_yield, df.is_call)
     df["iv_indicated_q"] = iv
     # Pass 2: replace the dividend yield with the market-implied carry for each expiry and day
     df["carry_q"] = implied_carry(df.assign(eep=eep), b)
-    iv, eep = pricing.implied_vol_american(df.close, df.spot, df.strike, df.tenor, df.rate, df.carry_q, df.is_call)
+    iv, eep = solve(df.close, df.spot, df.strike, df.tenor, df.rate, df.carry_q, df.is_call)
     secs = time.perf_counter() - t0
     df["iv"], df["eep"] = iv, eep
     # Listed-option errors of plain European BSM with historical volatility (the paper's model)
@@ -163,6 +176,8 @@ def build_option_table(cfg: dict | None = None) -> pd.DataFrame:
     cols = ["date", "ticker", "is_call", "strike", "expiry", "days", "tenor", "moneyness", "volume", "trades",
             "spot", "rate", "div_yield", "carry_q", "iv", "iv_indicated_q", "eep", "err_bsm_hv", "rel_err_bsm_hv"]
     out = df[cols].sort_values(["date", "expiry", "strike", "is_call"])
+    if not write:
+        return out.reset_index(drop=True)
     OUT.mkdir(parents=True, exist_ok=True)
     out.to_csv(OUT / "option_iv.csv", index=False, float_format="%.6g")
     (OUT / "option_iv_meta.json").write_text(json.dumps(
@@ -191,7 +206,7 @@ def smile_value(g: pd.DataFrame, k: float, spot: float, max_gap: float) -> float
 
 
 def surface_value(day: pd.DataFrame, k: float, T: float, spot: float, max_gap: float,
-                  reach: tuple[float, float] = (0.35, 0.6)) -> float:
+                  reach: tuple[float, float] = (0.35, 0.6), in_variance: bool = True) -> float:
     """IV at (strike k, maturity T): smiles of two expiries either side of T, joined
     linearly in total variance w = sigma^2 t (the standard way to interpolate across
     maturities). Returns NaN unless both sides exist.
@@ -212,13 +227,25 @@ def surface_value(day: pd.DataFrame, k: float, T: float, spot: float, max_gap: f
     if len(sides) < 2:
         return np.nan
     (t1, s1), (t2, s2) = sides
+    if not in_variance:  # sensitivity test: straight line in volatility instead of total variance
+        return float(s1 + (s2 - s1) * (T - t1) / (t2 - t1))
     w = s1**2 * t1 + (s2**2 * t2 - s1**2 * t1) * (T - t1) / (t2 - t1)
     return float(np.sqrt(w / T)) if w > 0 else np.nan
 
 
 def benchmark(opt: pd.DataFrame, m: pd.DataFrame, cfg: dict) -> pd.DataFrame:
-    """Daily synthetic chooser (main contract K = 0.957 S, and at the money) and IVs."""
+    """Daily synthetic chooser (main contract K = 0.957 S, and at the money) and IVs.
+
+    Optional config keys (used only by the Week 4 supplement's sensitivity tests):
+    reach (default [0.35, 0.6]), interp_in_variance (default true), carry ("market" or
+    "indicated": price with the declared dividend yield and the IVs read with it).
+    """
     b = cfg["benchmark"]
+    reach = tuple(b.get("reach", (0.35, 0.6)))
+    in_var = b.get("interp_in_variance", True)
+    if b.get("carry", "market") == "indicated":
+        opt = opt.assign(iv=opt.iv_indicated_q, carry_q=opt.div_yield)
+    sv = lambda day, k, T, S: surface_value(day, k, T, S, b["max_strike_gap"], reach, in_var)
     T1, T2 = b["choice_date"], b["expiry"]
     rows = []
     for date, day in opt.groupby("date"):
@@ -229,12 +256,12 @@ def benchmark(opt: pd.DataFrame, m: pd.DataFrame, cfg: dict) -> pd.DataFrame:
         for tag, mny in (("main", b["moneyness"]), ("atm", b["alt_moneyness"])):
             K = mny * S
             k_star = float(pricing.chooser_from_legs(S, K, T1, T2, q, r1, r2, 0.3, 0.3)[3])
-            sc = surface_value(day, K, T2, S, b["max_strike_gap"])
-            sp = surface_value(day, k_star, T1, S, b["max_strike_gap"])
+            sc = sv(day, K, T2, S)
+            sp = sv(day, k_star, T1, S)
             row[f"{tag}_K"], row[f"{tag}_Kstar"] = K, k_star
             row[f"{tag}_iv_call"], row[f"{tag}_iv_put"] = sc, sp
-        row["iv_atm_1y"] = surface_value(day, S, 1.0, S, b["max_strike_gap"])
-        row["iv_atm_6m"] = surface_value(day, S, 0.5, S, b["max_strike_gap"])
+        row["iv_atm_1y"] = sv(day, S, 1.0, S)
+        row["iv_atm_6m"] = sv(day, S, 0.5, S)
         rows.append(row)
     bm = pd.DataFrame(rows).set_index("date").join(m)
     for tag in ("main", "atm"):

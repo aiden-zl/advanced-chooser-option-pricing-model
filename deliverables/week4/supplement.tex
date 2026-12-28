@@ -1,0 +1,274 @@
+\documentclass[11pt]{article}
+
+% ---------- Packages (same preamble as the Week 4 report) ----------
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{booktabs,tabularx,array}
+\usepackage{graphicx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{codebg}{HTML}{F4F3EF}
+\lstset{basicstyle=\ttfamily\footnotesize, backgroundcolor=\color{codebg},
+        frame=none, xleftmargin=6pt, xrightmargin=6pt, aboveskip=6pt, belowskip=6pt,
+        columns=fullflexible, keepspaces=true, breaklines=true}
+\setlist{itemsep=2pt, topsep=4pt}
+\graphicspath{{figures/}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{#1}}
+\setlength{\emergencystretch}{2em}
+\input{week4_numbers.tex}
+\input{supplement_numbers.tex}
+
+% ---------- Title ----------
+\title{\textbf{How Sure Is the Benchmark? Sensitivity Tests and a News-Sentiment Test}\\[4pt]
+\large Week 4 Supplement: Benchmark Uncertainty}
+\author{Aiden Leong\\[2pt]
+\small Goldman Sachs Online Internship, Quantitative Research \& Trading\\
+\small Supervisor: Tyler Chan\\
+\small \url{https://github.com/aiden-zl/advanced-chooser-option-pricing-model}}
+\date{28 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+The Week~4 benchmark is a price I construct from listed options, not one I download, so it carries its own
+uncertainty. I rebuild it under twelve alternative but equally reasonable choices (trade price, data
+filters, dividend yield, smile and maturity interpolation, contract strike) and re-score every BSM model. The
+benchmark moves by a median of \sBandMed{} a day across these choices (\sBandPct{} of its value), but the main
+conclusions do not change: the ranking of the volatility inputs, the paper's method underpricing, and larger
+errors when VIX is above 25 hold under all \sNvar{} variants. The paper's method misses by \sMaeLo{} to \sMaeHi{}
+across the construction variants (95\% bootstrap interval \sCIHV{} for the report's version). A second test asks
+whether news tone explains the error once the gap between historical and implied volatility is accounted for.
+It barely does: adding tone raises $R^2$ from \sRsqGapThree{} to \sRsqBoth{}, and its effect disappears once VIX
+is included.
+\end{abstract}
+
+% =====================================================================
+\section{Why this supplement}
+In the Week~4 report I scored the BSM model against a synthetic chooser price that I built from listed JPM calls
+and puts. To build it I had to make choices: which trade price to use, which options to keep, how to fill gaps
+between strikes and between expiry dates, and which dividend yield to use. A different analyst could reasonably
+choose differently. This supplement answers two questions:
+\begin{enumerate}
+  \item \textbf{Benchmark uncertainty:} how much does the benchmark depend on those choices, and do the report's
+        conclusions survive every reasonable alternative?
+  \item \textbf{Sentiment:} the report found larger errors on days with negative news. Is that news itself, or
+        just that negative-news days are also days when historical volatility is far from implied volatility?
+\end{enumerate}
+
+% =====================================================================
+\section{Sensitivity tests}
+\subsection{Method}
+I change one choice at a time, rebuild the benchmark, and score every model again (Table~\ref{tab:sens}). For each
+variant I check the report's four main conclusions:
+\begin{itemize}
+  \item \textbf{C1 (ranking):} one market IV beats the fixed 28.2\%, which beats HV~252, which beats HV~21 and HV~63.
+  \item \textbf{C2 (direction):} the paper's method (HV~252) underprices on average.
+  \item \textbf{C3 (stress):} HV~252 misses by more when VIX is above 25.
+  \item \textbf{C4 (cause):} vega times the gap between HV and IV explains most of the HV~252 error ($R^2 > 0.8$).
+\end{itemize}
+The first ten variants change how the benchmark is built; the last two change the contract itself (its strike),
+which tests whether the conclusions depend on the paper's particular chooser.
+
+\begin{table}[H]
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Every model re-scored under each construction choice. Shift = median daily change in the benchmark
+against the report's version. MAE in dollars; in brackets, HV~252 for the report's benchmark on the same days.
+Hi/Lo = HV~252 MAE with VIX above / at most 25. $R^2$ is check C4.}
+\label{tab:sens}
+\begin{tabularx}{\linewidth}{@{}L r r r r r r r r r c c c c@{}}
+\toprule
+ & & & \multicolumn{4}{c}{MAE by volatility input, \$} & & & & \multicolumn{4}{c}{Conclusion holds} \\
+\cmidrule(lr){4-7}\cmidrule(l){11-14}
+Change & Days & Shift & ATM IV & 28.2\% & HV 252 & HV 21 & Bias & Hi/Lo & $R^2$ & C1 & C2 & C3 & C4 \\
+\midrule
+\sSensRows
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{What the table shows}
+\begin{itemize}
+  \item \textbf{The conclusions survive.} C1, C2 and C3 hold in all \sNvar{} variants. C4 holds in all ten
+        construction variants; it fails only for the deeper-strike contract ($K = 0.93\,S$), where $R^2$ is 0.71.
+        That chooser's put leg sits further down the smile, so the smile explains more of the error and the
+        volatility level less. It is a different contract, not a different way of measuring the same one.
+  \item \textbf{The paper's error is stable.} HV~252 misses by \sMaeLo{} to \sMaeHi{} across the construction
+        variants (\sBaseMAE{} in the report), and always underprices (bias \sBiasLo{} to \sBiasHi{}). One market IV
+        stays between \sIvLo{} and \sIvHi{}.
+  \item \textbf{The dividend yield is the choice that matters most.} Using JPM's declared dividend instead of the
+        yield implied by the options moves the benchmark by a median of \sShiftBig{} a day, almost always downward. I keep
+        the market-implied yield because it is the one that makes calls and puts agree (the report's parity check);
+        with the declared yield, calls and puts at the same strike disagree by almost a volatility point.
+  \item \textbf{The day's average price instead of the last trade} moves the benchmark by about \$0.47 a day and
+        changes no conclusion. This is the closest available check on stale last trades.
+  \item \textbf{Some choices only decide which days get a benchmark.} The price filters (\$0.10 or \$0.50) change
+        nothing: the options near the strikes the benchmark needs all cost well over \$0.50. The extrapolation
+        limit and the step-out limit change how many days are covered but not the price on any covered day. The
+        tighter step-out keeps only 267 days, and there the HV~252 error is \$4.62 for the report's benchmark too, so
+        the lower number comes from losing harder days, not from a different price.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{supp2_sensitivity_mae.png}
+\caption{MAE of four volatility inputs under each choice. Data check: in every row the dots appear in the same
+order from left to right (one market IV, fixed 28.2\%, HV~252, HV~21), matching Table~\ref{tab:sens}.}
+\label{fig:sens}
+\end{figure}
+
+% =====================================================================
+\section{How uncertain is the benchmark?}
+\subsection{Uncertainty from construction choices}
+Figure~\ref{fig:band} shades, for each day, the range of the benchmark across the ten construction variants.
+The median width is \sBandMed{} (\sBandPct{} of the chooser's value); on one day in ten it is wider than
+\sBandPninety{}, usually days with few long-dated trades. For comparison, the paper's method misses by \sBaseMAE{}
+on average, about three times the typical width, so its error is not an artefact of how I build the benchmark. The
+one-IV model's \fMAEF{} error is about the same size as the band: below that level, a model cannot be said to beat
+another with this benchmark.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{supp1_benchmark_band.png}
+\caption{The report's benchmark (black) and the range across ten construction choices (shaded). Data check: the
+black line stays inside or at the edge of the shaded range; the band is widest on thinly traded days and the median
+width is \sBandMed{}.}
+\label{fig:band}
+\end{figure}
+
+\subsection{Uncertainty from the sample}
+The report's numbers come from one two-year window. To see how much they could change with a different sample of
+days, I use a \emph{block bootstrap}: redraw the 483 days many times in blocks of 20 consecutive days (so that
+calm and stressed stretches stay together) and recompute each number 2,000 times. The 95\% intervals:
+\begin{table}[H]
+\centering\small
+\caption{95\% block-bootstrap intervals for the report's headline numbers (blocks of 20 trading days).}
+\label{tab:boot}
+\begin{tabularx}{0.85\linewidth}{@{}L l l@{}}
+\toprule
+Number & Report & 95\% interval \\
+\midrule
+HV 252 MAE (paper's method) & \fMAEC{} & \sCIHV{} \\
+Single 1-year ATM IV MAE & \fMAEF{} & \sCIIV{} \\
+HV 252 bias & \fBiasC{} & \sCIBias{} \\
+HV 252 MAE, VIX $>$ 25 minus VIX $\le$ 25 & \$2.41 & \sCIGap{} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+The intervals for HV~252 and one market IV do not overlap, the bias interval stays below zero, and the
+high-VIX penalty stays above zero, though its lower end (\$0.12) is close to it because there are only
+\fRegCN{} high-VIX days. Two years with one major sell-off is the main limit on how firmly the stress result
+can be stated.
+
+% =====================================================================
+\section{Does news sentiment add anything beyond the volatility gap?}
+\subsection{Method}
+The report found that the HV~252 error was \fRegEMAE{} on the most negative third of news days and \fRegGMAE{} on
+the most positive third. But news and volatility move together: on bad-news days the market raises its implied
+volatility while historical volatility lags. If that explains the whole pattern, news adds nothing new. I test
+this with regressions of the daily HV~252 error on:
+\begin{itemize}
+  \item the \textbf{volatility-gap effect}: chooser vega $\times$ (HV~252 $-$ 1-year ATM IV), in dollars;
+  \item \textbf{news tone}: GDELT's 5-day average tone for JPMorgan, known the day before, scaled so that one unit is
+        one standard deviation;
+  \item \textbf{VIX} the day before, also in standard deviations, as a control for general market stress.
+\end{itemize}
+Errors on neighbouring days are strongly related (a volatility gap lasts weeks), so ordinary standard errors would
+treat the \sNsent{} days as \sNsent{} independent observations and overstate significance. I use Newey--West
+standard errors, which allow for correlation up to 20 trading days apart.
+
+\begin{table}[H]
+\centering\small
+\caption{Regressions (Newey--West $t$-statistics in brackets; $|t| > 2$ is roughly significant at 5\%).
+Models 1--4 explain the HV~252 error; model 5 the error left with one market IV (the smile part); model 6 the
+gap between implied and historical volatility itself.}
+\label{tab:sent}
+\begin{tabularx}{\linewidth}{@{}l L r r r r@{}}
+\toprule
+ & What is explained & Vol-gap effect & News tone & VIX & $R^2$ \\
+\midrule
+\sSentRows
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Results}
+\begin{itemize}
+  \item \textbf{On its own, news looks important} (model 2): one standard deviation more positive tone goes with a
+        \sToneAlone{} smaller underpricing ($p < 0.001$), but it explains only \sRsqTone{} of the variation.
+  \item \textbf{After the volatility gap, news adds almost nothing} (model 3): its effect shrinks by 80\% to
+        \sToneBoth{} per standard deviation ($t = \sToneBothT$), and $R^2$ rises only from \sRsqGapThree{} to
+        \sRsqBoth{}. (The volatility gap alone gives $R^2 = \sRsqGapThree{}$ here, above the report's 0.86, because
+        the regression also fits a constant, which absorbs the smile's steady $-\$1.6$.)
+  \item \textbf{With VIX as well, news has no effect left} (model 4): \sToneVix{} per standard deviation,
+        $p = \sToneVixP{}$. Whatever news added was general market stress, which VIX already measures.
+  \item \textbf{News does not explain the smile part} (model 5): \sToneSmile{}, $p = \sToneSmileP{}$.
+  \item \textbf{A possible lead for forecasting} (model 6): with yesterday's VIX included, more positive tone goes
+        with a smaller gap between implied and historical volatility, \sToneGap{} vol points per standard deviation
+        ($p = \sToneGapP{}$), but the whole model explains only 7\% of the gap. That is weak, and it needs an
+        out-of-sample test in Weeks 5--6 before I rely on it.
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\caption{HV~252 error by news-tone third, before and after removing the volatility-gap effect (model 1).}
+\label{tab:terc}
+\begin{tabularx}{0.9\linewidth}{@{}L r r r r@{}}
+\toprule
+News tone & Days & IV $-$ HV 252, vol points & MAE, \$ & MAE after gap effect, \$ \\
+\midrule
+\sTercRows
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:terc} shows why. The most negative third of days are also the days when implied volatility was
+furthest above historical volatility (1.8 vol points, against 0.4 on the most positive third). Once that gap is
+removed, the error left is about a dollar or less in every third, and the difference between the thirds shrinks from
+\$2.63 to \$0.40.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{supp3_sentiment_terciles.png}
+\caption{HV~252 error by news-tone third (orange) and the error left after the volatility-gap effect (blue). Data
+check: the orange bars are the report's \fRegEMAE{}, \fRegFMAE{} and \fRegGMAE{}; the blue bars are all near \$1.}
+\label{fig:terc}
+\end{figure}
+
+% =====================================================================
+\section{Conclusion}
+\begin{itemize}
+  \item The benchmark is uncertain by about \sBandMed{} a day (median), mostly from the dividend-yield choice. That is
+        small next to the paper's \sBaseMAE{} error, and every main conclusion of the Week~4 report holds under all
+        construction choices I tested.
+  \item The benchmark cannot separate models whose errors differ by less than about \$1.5--2. Weeks~5--6 should treat
+        differences that small as a tie.
+  \item News sentiment adds almost nothing to the HV~252 error beyond the volatility gap, and nothing once VIX is
+        included. Its value for Weeks~5--6, if any, is as a weak input for forecasting the volatility gap, to be
+        tested on data the model has not seen.
+\end{itemize}
+
+% =====================================================================
+\appendix
+\section{Reproducing these results}
+\begin{lstlisting}
+python -m src.week4_supplement            # all tests (~3 minutes; needs the cached option bars)
+python -m src.week4_supplement --figures  # numbers and figures from the saved CSVs (offline)
+tectonic -X compile deliverables/week4/supplement.tex
+\end{lstlisting}
+The variants that change the option data (trade price, filters, early exercise) re-read implied volatility from the
+raw option bars, which stay on my computer (\code{data/cache/}); the results are saved in
+\code{data/processed/week4/supplement\_*.csv}.
+
+\end{document}
